@@ -1,0 +1,15 @@
+# Cloudflare Worker that stores visitor reports for the glow forecast.
+# Deployed by .github/workflows/deploy-reports.yml whenever this folder changes on main.
+name = "glow-reports"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "glow-reports"
+# Paste the Database ID from the Cloudflare dashboard (Storage & Databases → D1) here.
+database_id = "PASTE-D1-DATABASE-ID-HERE"
+migrations_dir = "migrations"
+
+# Secret set by the deploy workflow, never written in this file:
+#   TURNSTILE_SECRET  the secret key of the Turnstile (bot check) widget
