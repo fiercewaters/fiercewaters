@@ -150,6 +150,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <div><label class="l">Where were you?</label><div class="seg" id="where"></div></div>
       <div><label class="l" for="txt">Describe it in a few words (optional)</label>
         <textarea id="txt" maxlength="280" placeholder="Sparks off my paddle near the boat launch, mostly in the dark corner"></textarea></div>
+      <div id="ts"></div>
       <div class="row"><button class="go" id="send" disabled>Send report</button><span class="status" id="status"></span></div>
     </div>
     <div class="row" style="margin-top:22px;justify-content:space-between">
@@ -179,7 +180,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 <script type="application/json" id="wx">{"source":"MET Norway Locationforecast","fetched":"2026-11-26T17:19:23Z","rows":[["2026-11-26T17:00:00Z",95.3,6.7,0.5,1.6],["2026-11-26T18:00:00Z",88.3,7.5,0.3,1.1],["2026-11-26T19:00:00Z",91.4,7.3,0.2,0.8],["2026-11-26T20:00:00Z",78.9,6.5,0.2,0.7],["2026-11-26T21:00:00Z",33.6,5.1,0.2,0.5],["2026-11-26T22:00:00Z",35.2,4.4,0.1,0.4],["2026-11-26T23:00:00Z",50.8,5.5,0.1,0.3],["2026-11-27T00:00:00Z",54.7,5.6,0.0,0.2],["2026-11-27T01:00:00Z",46.1,4.8,0.0,0.3],["2026-11-27T02:00:00Z",57.8,4.3,0.0,0.3],["2026-11-27T03:00:00Z",74.2,3.8,0.0,0.3],["2026-11-27T04:00:00Z",57.8,4.0,0.0,0.3],["2026-11-27T05:00:00Z",60.2,5.0,0.0,0.3],["2026-11-27T06:00:00Z",93.0,5.6,0.0,0.3],["2026-11-27T07:00:00Z",92.2,5.7,0.0,0.3],["2026-11-27T08:00:00Z",97.7,5.4,0.0,0.3],["2026-11-27T09:00:00Z",90.6,5.0,0.0,0.3],["2026-11-27T10:00:00Z",97.7,4.7,0.0,0.4],["2026-11-27T11:00:00Z",100.0,4.3,0.0,0.4],["2026-11-27T12:00:00Z",100.0,4.4,0.0,0.4],["2026-11-27T13:00:00Z",100.0,4.5,0.1,0.4],["2026-11-27T14:00:00Z",100.0,5.3,0.0,0.6],["2026-11-27T15:00:00Z",100.0,4.6,0.0,1.0],["2026-11-27T16:00:00Z",100.0,4.5,0.0,1.3],["2026-11-27T17:00:00Z",100.0,4.3,0.0,1.5],["2026-11-27T18:00:00Z",100.0,3.6,0.0,1.5],["2026-11-27T19:00:00Z",100.0,3.5,0.3,1.5],["2026-11-27T20:00:00Z",100.0,3.4,0.5,1.2],["2026-11-27T21:00:00Z",100.0,3.0,0.4,0.8],["2026-11-27T22:00:00Z",100.0,3.1,0.2,0.4],["2026-11-27T23:00:00Z",100.0,2.9,0.1,0.2],["2026-11-28T00:00:00Z",96.9,2.6,0.0,0.0],["2026-11-28T01:00:00Z",5.5,2.2,0.0,0.0],["2026-11-28T02:00:00Z",5.5,2.8,0.0,0.0],["2026-11-28T03:00:00Z",2.3,3.8,0.0,0.0],["2026-11-28T04:00:00Z",69.5,3.6,0.0,0.0],["2026-11-28T05:00:00Z",85.9,2.8,0.0,0.0],["2026-11-28T06:00:00Z",97.7,2.4,0.0,0.0],["2026-11-28T07:00:00Z",93.7,1.8,0.0,0.0],["2026-11-28T08:00:00Z",89.8,1.8,0.0,0.0],["2026-11-28T09:00:00Z",90.6,1.6,0.0,0.0],["2026-11-28T10:00:00Z",92.2,1.6,0.0,0.0],["2026-11-28T11:00:00Z",94.5,1.7,0.0,0.0],["2026-11-28T12:00:00Z",93.0,1.8,0.0,0.0],["2026-11-28T13:00:00Z",92.2,2.0,0.0,0.0],["2026-11-28T14:00:00Z",92.2,2.2,0.0,0.0],["2026-11-28T15:00:00Z",95.3,2.5,0.0,0.0],["2026-11-28T16:00:00Z",96.1,2.9,0.0,0.1],["2026-11-28T17:00:00Z",83.6,3.6,0.0,0.1],["2026-11-28T18:00:00Z",100.0,3.4,0.0,0.0],["2026-11-28T19:00:00Z",100.0,2.8,0.0,0.0],["2026-11-28T20:00:00Z",100.0,3.6,0.0,0.0],["2026-11-28T21:00:00Z",100.0,4.4,0.0,0.0],["2026-11-28T22:00:00Z",100.0,4.3,0.0,0.0],["2026-11-28T23:00:00Z",99.2,2.9,0.0,0.0],["2026-11-29T00:00:00Z",100.0,2.6,0.0,0.0],["2026-11-29T01:00:00Z",100.0,3.2,0.0,null],["2026-11-29T02:00:00Z",100.0,3.1,0.0,null],["2026-11-29T03:00:00Z",100.0,3.4,0.0,null],["2026-11-29T04:00:00Z",100.0,3.9,0.0,null],["2026-11-29T05:00:00Z",100.0,3.7,0.0,null],["2026-11-29T06:00:00Z",100.0,3.3,null,0.0],["2026-11-29T12:00:00Z",100.0,1.7,null,0.2],["2026-11-29T18:00:00Z",100.0,2.4,null,0.0],["2026-11-30T00:00:00Z",100.0,2.2,null,0.0],["2026-11-30T06:00:00Z",100.0,2.5,null,0.8],["2026-11-30T12:00:00Z",100.0,2.3,null,4.4],["2026-11-30T18:00:00Z",100.0,1.9,null,3.5],["2026-12-01T00:00:00Z",100.0,2.9,null,2.0],["2026-12-01T06:00:00Z",98.4,1.6,null,0.2],["2026-12-01T12:00:00Z",30.5,0.3,null,0.0],["2026-12-01T18:00:00Z",89.8,1.1,null,0.0],["2026-12-02T00:00:00Z",92.2,0.6,null,0.0],["2026-12-02T06:00:00Z",100.0,0.6,null,0.1],["2026-12-02T12:00:00Z",100.0,1.2,null,0.0],["2026-12-02T18:00:00Z",100.0,0.5,null,0.0],["2026-12-03T00:00:00Z",100.0,0.5,null,0.5],["2026-12-03T06:00:00Z",100.0,1.3,null,0.6],["2026-12-03T12:00:00Z",100.0,2.4,null,2.9],["2026-12-03T18:00:00Z",100.0,2.5,null,1.5],["2026-12-04T00:00:00Z",100.0,2.0,null,0.2],["2026-12-04T06:00:00Z",99.2,2.3,null,0.0],["2026-12-04T12:00:00Z",96.1,1.6,null,0.0],["2026-12-04T18:00:00Z",50.0,1.6,null,0.0],["2026-12-05T00:00:00Z",75.0,0.9,null,0.0],["2026-12-05T06:00:00Z",82.0,1.5,null,0.0],["2026-12-05T12:00:00Z",100.0,1.8,null,0.1],["2026-12-05T18:00:00Z",100.0,2.4,null,0.2],["2026-12-06T00:00:00Z",41.4,2.2,null,null]]}</script>
 <script>
 {
-const LAT=48.5745,LNG=-123.465,TZ='America/Vancouver',LIVE_WX=true;
+const LAT=48.5745,LNG=-123.465,TZ='America/Vancouver',LIVE_WX=true,REPORTS_API='',TURNSTILE_KEY='';
 let liveState=LIVE_WX?'loading':'off';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -335,7 +336,7 @@ function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,
 
 /* ---- state ---- */
 const today=lp(Date.now()).date;
-let state={day:today,live:[],demo:null,pick:null,where:'dock',uid:null,db:null,sample:null,lastSend:0};
+let state={day:today,live:[],demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
 $('day').value=today;
 $('scores').innerHTML=LABELS.map((l,i)=>`<button type="button" data-s="${i}" aria-pressed="false"><span class="num">${i}</span><small>${l}</small></button>`).join('');
 $('where').innerHTML=WHERE.map(([k,l])=>`<button type="button" data-w="${k}" aria-pressed="${k==='dock'}">${l}</button>`).join('');
@@ -368,7 +369,7 @@ function render(){
   $('parts').innerHTML=parts.map(p=>`<div class="part"><div><b>${esc(p.k)}</b> <small>${p.w} points</small></div><div class="pt">${esc(p.t)}</div><div><div class="sbar"><i style="width:${Math.round(p.s*100)}%;background:${zone(p.s)}"></i></div><span class="tag${p.src==='Forecast'?' live':''}">${esc(p.src)}</span></div></div>`).join('');
   const liveNow=WXSRC==='Open-Meteo';
   $('wxNote').textContent=(WXT?(liveNow?`Weather data by Open-Meteo.com, updated ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.`:`Weather from ${WXSRC}, fetched ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.${liveState==='loading'?' Loading the live forecast…':liveState==='failed'?' The live forecast could not be reached, so this is a saved snapshot.':' A live feed comes with the public site.'}`):'No weather forecast loaded, so weather inputs are treated as average.')+' Water normals come from 1,030 near-surface measurements in the inlet, 1960 to 2021.';
-  if(LIVE_WX)$('previewNote').textContent=`Preview, not yet public. ${liveNow?'Weather is live from Open-Meteo.':liveState==='loading'?'Loading the live weather forecast.':'Weather comes from a saved forecast snapshot.'} Water temperature and salinity use the normal range for each date until a live water feed is connected, and visitor reports are switched off for now.`;
+  if(LIVE_WX)$('previewNote').textContent=`Preview, not yet public. ${liveNow?'Weather is live from Open-Meteo.':liveState==='loading'?'Loading the live weather forecast.':'Weather comes from a saved forecast snapshot.'} Water temperature and salinity use the normal range for each date until a live water feed is connected, ${REPORTS_API?'and visitor reports are a test run, so they may be cleared.':'and visitor reports are switched off for now.'}`;
   const lastNight=nk!==today;
   $('tRep').textContent=!showRep?'Visitor reports only cover the current night.':pool.length?`${pool.length} report${pool.length>1?'s':''} ${lastNight?'from last night':'tonight'}, counted as ${ix.W.toFixed(1)} after filtering.`:`No reports yet ${lastNight?'from last night':'tonight'}. Be the first.`;
   $('logTitle').textContent=lastNight?'Last night\'s reports':'Tonight\'s reports';
@@ -377,9 +378,9 @@ function render(){
   $('demoBtn').textContent=state.demo?'Back to real reports':'Try the filter with sample reports';
   const sorted=[...rs].sort((a,b)=>b.at-a.at);
   $('log').innerHTML=sorted.length?sorted.map(r=>{const loc=(WHERE.find(x=>x[0]===r.where)||WHERE[2])[1],pc=Math.round(r.w/1.2*100);
-    const txt=r.text&&r.screen&&r.screen.verdict==='plausible'?`<div class="txt">“${esc(r.text)}”</div>`:r.text?'<div class="txt" style="color:var(--mut)">Description hidden until checked</div>':'';
+    const txt=r.text&&r.screen&&r.screen.verdict==='plausible'?`<div class="txt">“${esc(r.text)}”</div>`:(r.text||r.hasText)?`<div class="txt" style="color:var(--mut)">${r.screen?'Description not shown':'Description hidden until checked'}</div>`:'';
     return`<div class="rep"><div class="chip num" style="color:${zone(r.score/5)}">${esc(r.score)}</div><div><div class="meta">${esc(fmtT(r.at))} · ${esc(loc)}</div>${txt}<div class="meta">${esc(r.why.join(' · ')||'counts in full')}</div></div><div class="w"><div class="wbar"><i style="width:${pc}%"></i></div><div class="wlab">weight ${r.w.toFixed(2)}</div></div></div>`}).join(''):
-    `<p class="status">${state.db?'No reports yet.':'Reports appear here once you are signed in.'}</p>`;
+    `<p class="status">${state.db||state.api?'No reports yet.':typeof claude==='undefined'?'Visitor reports are switched off in this preview.':'Reports appear here once you are signed in.'}</p>`;
 }
 
 /* ---- demo set: realistic cluster plus mischief ---- */
@@ -391,7 +392,7 @@ function demoSet(){const nk=nightKey(),TN=modelFor(nk),t0=TN.n.dusk,base=Math.ro
 
 /* ---- input ---- */
 function setPick(){for(const b of $('scores').children)b.setAttribute('aria-pressed',String(+b.dataset.s===state.pick));
-  for(const b of $('where').children)b.setAttribute('aria-pressed',String(b.dataset.w===state.where));$('send').disabled=state.pick==null||!state.db}
+  for(const b of $('where').children)b.setAttribute('aria-pressed',String(b.dataset.w===state.where));$('send').disabled=state.pick==null||!(state.db||state.api)}
 $('scores').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.pick=+b.dataset.s;setPick()});
 $('where').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.where=b.dataset.w;setPick()});
 $('day').addEventListener('change',e=>{if(e.target.value){state.day=e.target.value;render()}});
@@ -407,6 +408,7 @@ Reply with JSON only: {"verdict":"plausible"|"unclear"|"implausible"|"abusive","
   return null}
 
 $('send').addEventListener('click',async()=>{
+  if(state.api)return sendApi();
   if(state.pick==null||!state.db)return;
   if(Date.now()-state.lastSend<120e3){$('status').textContent='Please wait a couple of minutes before changing your report.';return}
   $('send').disabled=true;$('status').textContent='Sending…';
@@ -431,7 +433,42 @@ if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitu
   .catch(()=>{liveState='failed';render()});
 if(location.protocol!=='file:')fetch('conditions.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Date.parse(j.fetched)>WXT&&loadWx(j))render()}).catch(()=>{});
 
-/* ---- shared reports ---- */
+/* ---- shared reports: report service on the public site ---- */
+function clientId(){let id=null;try{id=localStorage.getItem('glowClient')}catch(err){}
+  if(!id||!/^[A-Za-z0-9-]{16,64}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''));try{localStorage.setItem('glowClient',id)}catch(err){}}
+  return id}
+async function loadReports(){
+  try{const res=await fetch(`${REPORTS_API}/reports?night=${nightKey()}`,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const j=await res.json();
+    state.live=(Array.isArray(j.reports)?j.reports:[]).filter(h=>h&&Number.isInteger(h.score)&&h.score>=0&&h.score<=5)
+      .map(h=>({night:String(h.night),score:h.score,where:String(h.where),at:+h.at||0,text:String(h.text||''),hasText:!!h.hasText,screen:h.screen&&typeof h.screen==='object'?{verdict:String(h.screen.verdict)}:null}));
+    render()}catch(err){if(!state.live.length)$('status').textContent='Could not load reports.'}}
+function tsToken(){try{return window.turnstile&&state.ts!=null?turnstile.getResponse(state.ts)||'':''}catch(err){return''}}
+async function sendApi(){
+  if(state.pick==null)return;
+  if(Date.now()-state.lastSend<120e3){$('status').textContent='Please wait a couple of minutes before changing your report.';return}
+  let token='';
+  if(TURNSTILE_KEY){for(let i=0;i<20&&!(token=tsToken());i++){$('status').textContent='Checking you\'re not a robot…';await new Promise(f=>setTimeout(f,300))}
+    if(!token){$('status').textContent='Please complete the check above, then send again.';return}}
+  $('send').disabled=true;$('status').textContent='Sending…';
+  try{const res=await fetch(`${REPORTS_API}/reports`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({client:state.uid,score:state.pick,where:state.where,text:$('txt').value.trim().slice(0,280),token})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok){$('status').textContent=j.error||'Could not save your report. Try again in a moment.'}
+    else{state.lastSend=Date.now();$('txt').value='';const v=j.report&&j.report.screen&&j.report.screen.verdict;
+      $('status').textContent=state.where==='away'?'Thanks. Reports from outside the inlet are kept but don\'t count toward this forecast.':
+        v==='abusive'?'Your report was saved, but the description was flagged, so it won\'t count.':
+        j.replaced?'Thanks, your report is updated.':'Thanks, your report is in. Sending again tonight replaces it.';
+      loadReports()}
+  }catch(err){$('status').textContent='Could not save your report. Try again in a moment.'}
+  try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
+  setPick()}
+if(REPORTS_API){
+  state.api=REPORTS_API;state.uid=clientId();setPick();loadReports();
+  setInterval(()=>{if(!document.hidden)loadReports()},90e3);
+  if(TURNSTILE_KEY){window.onGlowTs=()=>{try{state.ts=turnstile.render('#ts',{sitekey:TURNSTILE_KEY,theme:'dark',appearance:'interaction-only',action:'report'})}catch(err){}};
+    const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onGlowTs&render=explicit';sc.async=true;document.head.appendChild(sc)}
+}else
+/* ---- shared reports: inside Claude ---- */
 (async()=>{
   try{const [db,user,sample]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('sample')]);
     state.sample=sample;if(!db||!user){$('status').textContent='Sign in to send a report.';render();return}

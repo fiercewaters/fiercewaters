@@ -1,0 +1,116 @@
+// Glow forecast report service.
+//   GET  /reports?night=YYYY-MM-DD  -> the reports for that night (defaults to the current night)
+//   POST /reports                   -> add or replace this visitor's report for the current night
+// Runs as a Cloudflare Worker with a D1 database bound as DB.
+
+import { screen } from './screen.js';
+import { nightKey } from './night.js';
+
+const ORIGINS = ['https://fiercewaters.com', 'https://www.fiercewaters.com'];
+const WHERE = ['dock', 'inlet', 'away'];
+const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
+const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
+const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
+const MAX_BODY = 2048;             // bytes
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const origin = req.headers.get('Origin') || '';
+    const devOrigins = (env.DEV_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const allowed = ORIGINS.includes(origin) || devOrigins.includes(origin);
+    const cors = allowed
+      ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+      : { Vary: 'Origin' };
+
+    if (req.method === 'OPTIONS') return new Response(null, { status: allowed ? 204 : 403, headers: cors });
+    try {
+      if (url.pathname === '/reports' && req.method === 'GET') return await list(url, env, cors);
+      if (url.pathname === '/reports' && req.method === 'POST') {
+        if (!allowed) return json({ error: 'Reports can only be sent from the forecast page.' }, 403, cors);
+        return await submit(req, env, cors);
+      }
+      if (url.pathname === '/') return json({ service: 'glow-reports', ok: true }, 200, cors);
+      return json({ error: 'Not found' }, 404, cors);
+    } catch (err) {
+      console.error(err && err.stack || err);
+      return json({ error: 'Something went wrong. Try again in a moment.' }, 500, cors);
+    }
+  },
+};
+
+async function list(url, env, cors) {
+  const q = url.searchParams.get('night');
+  const night = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : nightKey(Date.now());
+  const { results } = await env.DB.prepare(
+    'SELECT score, location, at, text, verdict, reason FROM reports WHERE night = ?1 ORDER BY at DESC LIMIT 500'
+  ).bind(night).all();
+  // Only descriptions that passed the check are sent back out.
+  const reports = results.map((r) => ({
+    night, score: r.score, where: r.location, at: r.at,
+    text: r.verdict === 'plausible' ? r.text : '',
+    hasText: !!r.text,
+    screen: r.verdict ? { verdict: r.verdict, reason: r.reason || '' } : null,
+  }));
+  return json({ night, reports }, 200, { ...cors, 'Cache-Control': 'public, max-age=20' });
+}
+
+async function submit(req, env, cors) {
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return json({ error: 'Report is too long.' }, 413, cors);
+  let b;
+  try { b = JSON.parse(raw); } catch { return json({ error: 'Bad request.' }, 400, cors); }
+
+  const score = b.score, where = b.where, client = b.client;
+  const text = typeof b.text === 'string' ? b.text.replace(/\s+/g, ' ').trim().slice(0, 280) : '';
+  if (!Number.isInteger(score) || score < 0 || score > 5) return json({ error: 'Pick a rating from 0 to 5.' }, 400, cors);
+  if (!WHERE.includes(where)) return json({ error: 'Pick where you were.' }, 400, cors);
+  if (typeof client !== 'string' || !/^[A-Za-z0-9-]{16,64}$/.test(client)) return json({ error: 'Bad request.' }, 400, cors);
+
+  // Bot check (Cloudflare Turnstile).
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  if (env.TURNSTILE_SECRET) {
+    if (typeof b.token !== 'string' || !b.token) return json({ error: 'Please complete the check and send again.' }, 400, cors);
+    const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: b.token, remoteip: ip }),
+    }).then((r) => r.json()).catch(() => null);
+    if (!v || !v.success) return json({ error: 'The spam check didn\'t pass. Reload the page and try again.' }, 403, cors);
+  } else if (env.ALLOW_NO_TURNSTILE !== 'true') {
+    return json({ error: 'Reports aren\'t switched on yet.' }, 503, cors);
+  }
+
+  const now = Date.now(), night = nightKey(now);
+  const ipHash = await sha256(`${env.HASH_SALT || env.TURNSTILE_SECRET || 'dev'}|${night}|${ip}`);
+
+  const prev = await env.DB.prepare('SELECT at FROM reports WHERE night = ?1 AND client = ?2').bind(night, client).first();
+  if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'Please wait a couple of minutes before changing your report.' }, 429, cors);
+  if (!prev) {
+    const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1 AND ip_hash = ?2').bind(night, ipHash).first();
+    if (fromIp && fromIp.n >= MAX_CLIENTS_PER_IP) return json({ error: 'Too many reports from this connection tonight.' }, 429, cors);
+    const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1').bind(night).first();
+    if (all && all.n >= MAX_PER_NIGHT) return json({ error: 'Reports are full for tonight.' }, 503, cors);
+  }
+
+  const s = screen(text, score);
+  await env.DB.prepare(
+    `INSERT INTO reports (night, client, score, location, at, text, verdict, reason, ip_hash)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+     ON CONFLICT (night, client) DO UPDATE SET score = excluded.score, location = excluded.location, at = excluded.at,
+       text = excluded.text, verdict = excluded.verdict, reason = excluded.reason, ip_hash = excluded.ip_hash`
+  ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash).run();
+
+  return json({
+    ok: true, replaced: !!prev,
+    report: { night, score, where, at: now, text: s && s.verdict === 'plausible' ? text : '', hasText: !!text, screen: s },
+  }, 200, cors);
+}
+
+async function sha256(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function json(obj, status, headers) {
+  return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
+}
