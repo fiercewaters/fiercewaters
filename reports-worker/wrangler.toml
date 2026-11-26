@@ -7,8 +7,8 @@ compatibility_date = "2026-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "glow-reports"
-# Paste the Database ID from the Cloudflare dashboard (Storage & Databases → D1) here.
-database_id = "PASTE-D1-DATABASE-ID-HERE"
+# Database ID from the Cloudflare dashboard (Storage & Databases → D1). Not secret.
+database_id = "74b78e10-b1fa-4c0f-b854-9288c0927cb0"
 migrations_dir = "migrations"
 
 # Secret set by the deploy workflow, never written in this file:
