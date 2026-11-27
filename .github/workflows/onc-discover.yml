@@ -1,0 +1,21 @@
+# One-off check: which Ocean Networks Canada sensors near Saanich Inlet are live.
+# Results appear in the run log. Run by hand from the Actions tab, or when this file changes.
+name: ONC sensor check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/onc-discover.yml", "tools/onc_discover.py"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/onc_discover.py
+        env:
+          ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
