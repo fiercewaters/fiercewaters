@@ -13,3 +13,8 @@ migrations_dir = "migrations"
 
 # Secret set by the deploy workflow, never written in this file:
 #   TURNSTILE_SECRET  the secret key of the Turnstile (bot check) widget
+#   ONC_TOKEN         Ocean Networks Canada API token
+
+# Fetch live measurements from Ocean Networks Canada at 7 minutes past each hour.
+[triggers]
+crons = ["7 * * * *"]

@@ -28,6 +28,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+      ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v4
@@ -68,3 +69,7 @@ jobs:
       - name: Set the bot-check secret
         if: env.SKIP == '0' && env.TURNSTILE_SECRET != ''
         run: printf '%s' "$TURNSTILE_SECRET" | npx wrangler secret put TURNSTILE_SECRET
+
+      - name: Set the Ocean Networks Canada token
+        if: env.SKIP == '0' && env.ONC_TOKEN != ''
+        run: printf '%s' "$ONC_TOKEN" | npx wrangler secret put ONC_TOKEN

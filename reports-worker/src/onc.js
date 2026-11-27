@@ -1,0 +1,52 @@
+// Hourly fetch of live measurements from Ocean Networks Canada (Oceans 3.0 API).
+// Needs the ONC_TOKEN secret. Stores hourly averages in the obs table.
+
+export const SERIES = [
+  // name      location  device category  property              what it is
+  ['wind',    'YPVPF', 'WINDMONITOR', 'windspeed'],           // wind on the Saanich Inlet profiler float, about 6 km north of Brentwood Bay
+  ['chl',     'TWSB',  'TURBCHLFL',   'chlorophyll'],         // Swartz Bay ferry, 3 m depth (regional, outside the inlet)
+  ['ferry_t', 'TWSB',  'TSG',         'seawatertemperature'],
+  ['ferry_s', 'TWSB',  'TSG',         'salinity'],
+];
+const KEEP_MS = 30 * 864e5;
+
+async function fetchSeries(env, [name, loc, cat, prop], since) {
+  const q = new URLSearchParams({ locationCode: loc, deviceCategoryCode: cat, propertyCode: prop, dateFrom: since,
+    resamplePeriod: '3600', resampleType: 'avg', rowLimit: '200', token: env.ONC_TOKEN });
+  const res = await fetch('https://data.oceannetworks.ca/api/scalardata/location?' + q, { headers: { 'User-Agent': 'glow-forecast (fiercewaters.com)' } });
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  // ONC writes missing values as bare NaN, which isn't valid JSON.
+  const j = JSON.parse((await res.text()).replace(/-?\b(NaN|nan|Infinity)\b/g, 'null'));
+  const s = (j.sensorData || []).find((x) => x.propertyCode === prop) || (j.sensorData || [])[0];
+  const d = (s && s.data) || {}, ts = d.sampleTimes || [], vs = d.values || [];
+  const rows = [];
+  for (let i = 0; i < ts.length; i++) {
+    const v = vs[i], t = Date.parse(ts[i]);
+    if (typeof v === 'number' && isFinite(v) && isFinite(t)) rows.push([name, Math.floor(t / 36e5) * 36e5, v]);
+  }
+  return rows;
+}
+
+export async function refresh(env) {
+  if (!env.ONC_TOKEN) return { skipped: 'no ONC_TOKEN' };
+  const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM obs WHERE series = 'wind' AND t > ?1").bind(Date.now() - 4 * 864e5).first();
+  const since = have && have.n >= 72 ? '-PT6H' : '-P4D';   // backfill four days the first time
+  const out = {};
+  for (const sd of SERIES) {
+    try {
+      const rows = await fetchSeries(env, sd, since);
+      if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare(
+        'INSERT INTO obs (series, t, v) VALUES (?1, ?2, ?3) ON CONFLICT (series, t) DO UPDATE SET v = excluded.v').bind(...r)));
+      out[sd[0]] = rows.length;
+    } catch (err) { out[sd[0]] = String(err.message || err); }
+  }
+  await env.DB.prepare('DELETE FROM obs WHERE t < ?1').bind(Date.now() - KEEP_MS).run();
+  return out;
+}
+
+export async function latest(env) {
+  const { results } = await env.DB.prepare('SELECT series, t, v FROM obs WHERE t > ?1 ORDER BY t').bind(Date.now() - 5 * 864e5).all();
+  const series = {};
+  for (const r of results) (series[r.series] ||= []).push([r.t, Math.round(r.v * 1000) / 1000]);
+  return { source: 'Ocean Networks Canada', series };
+}
