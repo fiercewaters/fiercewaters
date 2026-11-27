@@ -54,6 +54,8 @@ input[type=date]{font:16px Figtree,sans-serif;background:var(--card);color:var(-
 .part:first-child{border-top:0}
 .part b{font-weight:600}.part small{color:var(--mut);white-space:nowrap}
 .part .pt{font-size:14px;color:var(--mut)}
+.refs{display:block;margin-top:3px;font-size:13px}.refs a{color:var(--glow);text-decoration:underline;text-underline-offset:2px}.refs a:hover{color:var(--ink)}
+#cond .part:first-child{border-top:0}
 .sbar{height:8px;border-radius:99px;background:#0e1a28;overflow:hidden}.sbar i{display:block;height:100%}
 .tag{display:inline-block;margin-top:6px;font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
 .tag.live{color:var(--glow);border-color:rgba(92,225,230,.45)}
@@ -136,11 +138,6 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
     <div class="card"><h3>Reported observations</h3><div class="g" id="gRep"></div><p id="tRep"></p></div>
   </div>
 
-  <div class="breakdown" id="cond">
-    <div class="row" style="justify-content:space-between"><h3>What's behind the conditions gauge</h3><span class="status" id="liveShare"></span></div>
-    <div id="parts"></div>
-    <p class="status" id="wxNote"></p>
-  </div>
 
   <section class="band" id="report">
     <h2>What did you see?</h2>
@@ -162,10 +159,15 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
   </section>
 
   <section class="band">
+    <details id="cond"><summary>What's behind the conditions gauge</summary>
+      <p class="status" id="liveShare"></p>
+      <div id="parts"></div>
+      <p class="status" id="wxNote"></p>
+    </details>
     <details open><summary>How the forecast works</summary>
-      <p><b>Season and bloom timing.</b> Saanich Inlet glows mostly from April to October, peaking in late summer. Plankton blooms tend to follow spring tides by about 9 to 14 days, so the gauge rises in that window.</p>
+      <p><b>Season and bloom timing.</b> Saanich Inlet glows mostly from April to October, peaking in late summer. Plankton blooms tend to follow spring tides by about 9 to 14 days, so the gauge rises in that window. <span class="refs"><a href="https://manuscript.isc.ac/Inventory/10/2263649.htm" target="_blank" rel="noopener">Source: Price &amp; Pospelova 2011</a> · <a href="https://dspace.library.uvic.ca/items/7a0b070b-c0b2-4d52-8299-6fc81db3a716" target="_blank" rel="noopener">Source: Reyda-Molnar 2023</a></span></p>
       <p><b>Darkness.</b> Calculated for Brentwood Bay from the sun and moon: how bright the moon is, whether it is up between nautical dusk and 2 AM, and how much cloud covers it on nights with a forecast.</p>
-      <p><b>Conditions.</b> Seven inputs weighted by the strength of the research behind them: recent sunshine (25 points), calm water (20), water temperature compared with normal (17), a recent diatom pulse that feeds glowing plankton (12), weather while you watch (12), recent rain (10) and chlorophyll (4). Water readings are scored against the normal range for each date from 1960 to 2021 measurements in the inlet, so a warm August only counts if it is warm for August.</p>
+      <p><b>Conditions.</b> Seven inputs weighted by the strength of the research behind them: recent sunshine (25 points), calm water (20), water temperature compared with normal (17), a recent diatom pulse that feeds glowing plankton (12), weather while you watch (12), recent rain (10) and chlorophyll (4). Water readings are scored against the normal range for each date from 1960 to 2021 measurements in the inlet, so a warm August only counts if it is warm for August. The research behind each input is linked under “What's behind the conditions gauge” above.</p>
       <p><b>Reported observations.</b> Each report is weighted before it counts. Reports from outside the inlet don't count, reports sent before dark count less, and a rating far from what other people saw tonight, or far from what the season and moon allow, is down-weighted rather than thrown away. One report per person per night; sending again replaces your last one. A written description is read by Claude, which flags jokes and impossible claims.</p>
       <p><b>Tonight overall.</b> Season multiplied by darkness, nudged up or down when conditions are better or worse than a typical week, then blended with the filtered reports as more people report.</p>
     </details>
@@ -294,6 +296,13 @@ function conditions(ds,n){
     rain:R72==null?.5:pw(R72,[[5,1],[30,0]]),chl:PC};
   const C=combine(s),rng=v=>CLIM?[CLIM[v].p10[idx],CLIM[v].p50[idx],CLIM[v].p90[idx]]:null;
   return{C,mult:clamp(1+0.8*(C-C_TYP),0.6,1.4),s,R,U72,wMeas,R72,Uv,Pv,partial:wet.length<72,T:rng('temp_c'),Ch:rng('chl'),ferry,tEst}}
+const ESK=['Esenkulova et al. 2021','https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2021.725092/full'],
+  PP=['Price & Pospelova 2011','https://manuscript.isc.ac/Inventory/10/2263649.htm'];
+const REFS={'Recent sunshine':[ESK],'Calm water':[ESK,['Bringué et al. 2013','https://experts.umn.edu/en/publications/seasonal-production-of-organic-walled-dinoflagellate-cysts-in-an-/']],
+  'Water temperature':[ESK,PP],'Recent diatom pulse':[PP,['Latz & Jeong 1996','https://www-archiv.fdm.uni-hamburg.de/b-online/library/bioluminescence/Abstracts.html']],
+  'Weather while viewing':[['Vancouver Aquarium advice, Daily Hive','https://dailyhive.com/vancouver/bioluminescence-bc-see-ocean-sparkle']],
+  'Recent rain':[ESK],'Current chlorophyll':[]};
+const refHtml=k=>{const r=REFS[k]||[];return r.length?`<span class="refs">${r.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">Source: ${esc(n)}</a>`).join(' · ')}</span>`:'<span class="refs" style="color:var(--mut)">No direct study yet, so it carries little weight</span>'};
 function partsOf(c){const f=x=>x.toFixed(1),T=c.T,Ch=c.Ch;
   return[
   {k:'Recent sunshine',w:25,s:c.s.sun,src:c.R!=null?'Forecast':'Assumed average',t:c.R!=null?`About ${Math.round(c.R*100)}% of clear-sky sunshine over the last few days, judged from forecast cloud cover`:'No forecast for these days, so treated as average'},
@@ -377,7 +386,7 @@ function render(){
   const parts=partsOf(c);
   $('tCon').textContent=condText(parts);
   $('liveShare').textContent=`Live inputs: ${parts.filter(p=>LIVE_SRC.has(p.src)).reduce((a,p)=>a+p.w,0)} of 100 points`;
-  $('parts').innerHTML=parts.map(p=>`<div class="part"><div><b>${esc(p.k)}</b> <small>${p.w} points</small></div><div class="pt">${esc(p.t)}</div><div><div class="sbar"><i style="width:${Math.round(p.s*100)}%;background:${zone(p.s)}"></i></div><span class="tag${LIVE_SRC.has(p.src)?' live':''}">${esc(p.src)}</span></div></div>`).join('');
+  $('parts').innerHTML=parts.map(p=>`<div class="part"><div><b>${esc(p.k)}</b> <small>${p.w} points</small></div><div class="pt">${esc(p.t)}${refHtml(p.k)}</div><div><div class="sbar"><i style="width:${Math.round(p.s*100)}%;background:${zone(p.s)}"></i></div><span class="tag${LIVE_SRC.has(p.src)?' live':''}">${esc(p.src)}</span></div></div>`).join('');
   const liveNow=WXSRC==='Open-Meteo';
   $('wxNote').textContent=(WXT?(liveNow?`Weather data by Open-Meteo.com, updated ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.`:`Weather from ${WXSRC}, fetched ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.${liveState==='loading'?' Loading the live forecast…':liveState==='failed'?' The live forecast could not be reached, so this is a saved snapshot.':' A live feed comes with the public site.'}`):'No weather forecast loaded, so weather inputs are treated as average.')+(OBS.at&&(OBS.wind.size||OBS.chl)?' Measured wind on the inlet and Swartz Bay ferry readings come from Ocean Networks Canada, refreshed hourly.':'')+' Water normals come from 1,030 near-surface measurements in the inlet, 1960 to 2021.';
   if(LIVE_WX)$('previewNote').textContent=`Preview, not yet public. ${liveNow?'Weather is live from Open-Meteo.':liveState==='loading'?'Loading the live weather forecast.':'Weather comes from a saved forecast snapshot.'} Water temperature and salinity use the normal range for each date until a live water feed is connected, ${REPORTS_API?'and visitor reports are a test run, so they may be cleared.':'and visitor reports are switched off for now.'}`;
