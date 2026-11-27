@@ -5,6 +5,7 @@
 
 import { screen } from './screen.js';
 import { nightKey } from './night.js';
+import { refresh, latest } from './onc.js';
 
 const ORIGINS = ['https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
@@ -14,6 +15,11 @@ const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
 const MAX_BODY = 2048;             // bytes
 
 export default {
+  // Hourly: pull live measurements from Ocean Networks Canada.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(refresh(env).then((r) => console.log('onc refresh', JSON.stringify(r))));
+  },
+
   async fetch(req, env) {
     const url = new URL(req.url);
     const origin = req.headers.get('Origin') || '';
@@ -30,6 +36,7 @@ export default {
         if (!allowed) return json({ error: 'Reports can only be sent from the forecast page.' }, 403, cors);
         return await submit(req, env, cors);
       }
+      if (url.pathname === '/obs' && req.method === 'GET') return json(await latest(env), 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
       if (url.pathname === '/') return json({ service: 'glow-reports', ok: true }, 200, cors);
       return json({ error: 'Not found' }, 404, cors);
     } catch (err) {
