@@ -8,7 +8,7 @@ export const SERIES = [
   ['ferry_t', 'TWSB',  'TSG',         'seawatertemperature'],
   ['ferry_s', 'TWSB',  'TSG',         'salinity'],
 ];
-const KEEP_MS = 30 * 864e5;
+// Measurements are kept indefinitely as the historical record (about 35,000 small rows a year).
 
 async function fetchSeries(env, [name, loc, cat, prop], since) {
   const q = new URLSearchParams({ locationCode: loc, deviceCategoryCode: cat, propertyCode: prop, dateFrom: since,
@@ -40,7 +40,6 @@ export async function refresh(env) {
       out[sd[0]] = rows.length;
     } catch (err) { out[sd[0]] = String(err.message || err); }
   }
-  await env.DB.prepare('DELETE FROM obs WHERE t < ?1').bind(Date.now() - KEEP_MS).run();
   return out;
 }
 
