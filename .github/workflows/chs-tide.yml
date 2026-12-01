@@ -1,0 +1,18 @@
+# One-off: fetch official tide predictions for Patricia Bay to fit tide constants for the forecast.
+name: CHS tide fetch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/chs-tide.yml", "tools/chs_tide.py"]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/chs_tide.py
