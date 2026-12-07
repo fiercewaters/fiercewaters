@@ -1,0 +1,83 @@
+Row Type,Variable Name,Attribute Name,Data Type,Value
+attribute,NC_GLOBAL,_NCProperties,String,"version=2,netcdf=4.9.2,hdf5=1.10.10"
+attribute,NC_GLOBAL,acknowledgement,String,"MEOPAR, Ocean Networks Canada (ONC), Digital Research Alliance of Canada"
+attribute,NC_GLOBAL,cdm_data_type,String,Grid
+attribute,NC_GLOBAL,comment,String,"If you use this dataset in your research,\nplease reference it with wording similar to the example below,\nand include citations of the publications below.\nInclusion of the date(s) when you downloaded the dataset,\nand the dataset id help to ensure reproducibility of your work.\n\nReference wording:\n\nForecasted sea surface height time series at Sand Heads from the SalishSeaCast model\n(Soontiens et al, 2016; Soontiens and Allen, 2017)\nwere downloaded from their ERDDAP server\n(https://salishsea.eos.ubc.ca/erddap/)\non DATE from dataset ubcSSfSandHeadsSSH10m.\n\nCitations:\n\nSoontiens, N., Allen, S., Latornell, D., Le Souef, K., Machuca, I., Paquin, J.-P., Lu, Y., Thompson, K., Korabel, V., 2016.\nStorm surges in the Strait of Georgia simulated with a regional model. Atmosphere-Ocean 54 1-21.\nhttps://dx.doi.org/10.1080/07055900.2015.1108899\n\nSoontiens, N. and Allen, S., 2017.\nModelling sensitivities to mixing and advection in a sill-basin estuarine system. Ocean Modelling, 112, 17-32.\nhttps://dx.doi.org/10.1016/j.ocemod.2017.02.008"
+attribute,NC_GLOBAL,Conventions,String,"CF-1.6, COARDS, ACDD-1.3"
+attribute,NC_GLOBAL,creator_email,String,sallen@eoas.ubc.ca
+attribute,NC_GLOBAL,creator_name,String,SalishSeaCast Project Contributors
+attribute,NC_GLOBAL,creator_url,String,https://salishsea-meopar-docs.readthedocs.io/
+attribute,NC_GLOBAL,description,String,10min interval SSH for tides
+attribute,NC_GLOBAL,Easternmost_Easting,double,-123.2953
+attribute,NC_GLOBAL,geospatial_lat_max,double,49.09974
+attribute,NC_GLOBAL,geospatial_lat_min,double,49.09974
+attribute,NC_GLOBAL,geospatial_lat_units,String,degrees_north
+attribute,NC_GLOBAL,geospatial_lon_max,double,-123.2953
+attribute,NC_GLOBAL,geospatial_lon_min,double,-123.2953
+attribute,NC_GLOBAL,geospatial_lon_units,String,degrees_east
+attribute,NC_GLOBAL,infoUrl,String,https://salishsea.eos.ubc.ca/
+attribute,NC_GLOBAL,institution,String,UBC EOAS
+attribute,NC_GLOBAL,institution_fullname,String,"Earth, Ocean & Atmospheric Sciences, University of British Columbia"
+attribute,NC_GLOBAL,keywords,String,"10min, earth, Earth Science > Oceans > Sea Surface Topography > Sea Surface Height, geodetics, geoid, ocean, oceans, sea, sea surface height above geoid, sea_surface_height_above_geoid, sossheig, ssh, surface, tides, time_counter, topography"
+attribute,NC_GLOBAL,keywords_vocabulary,String,GCMD Science Keywords
+attribute,NC_GLOBAL,license,String,"The SalishSeaCast NEMO model results are copyright\nby the SalishSeaCast Project Contributors and The University of British Columbia.\n\nThey are licensed under the Apache License, Version 2.0. https://www.apache.org/licenses/LICENSE-2.0"
+attribute,NC_GLOBAL,Northernmost_Northing,double,49.09974
+attribute,NC_GLOBAL,project,String,SalishSeaCast NEMO Model
+attribute,NC_GLOBAL,sourceUrl,String,(local files)
+attribute,NC_GLOBAL,Southernmost_Northing,double,49.09974
+attribute,NC_GLOBAL,standard_name_vocabulary,String,CF Standard Name Table v91
+attribute,NC_GLOBAL,summary,String,"Forecast, Sand Heads, Sea Surface Height, 10min\n\nRolling daily forecast of sea surface height values averaged over 10 minute intervals from\nSalishSeaCast NEMO model runs with physics and biology. The values are calculated at the model grid point\nclosest to the Sand Heads tide gauge station near the mouth of the main arm of the Fraser River,\nnear Steveston, British Columbia.\nThe time values are UTC.\nThey are the centres of the intervals over which the calculated model results are averaged;\ne.g. the field average values for the 00:00 to 0:10 UTC 10 minute period on 2021-06-03 have a time value of 2021-06-03 00:05:00Z.\nGeo-location and depth data for the SalishSeaCast NEMO model grid are available in the ubcSSnBathymetryV21-08 dataset.\n\nThis dataset is updated daily to move it forward 1 day in time.\nIt starts at 00:05:00 UTC 5 days prior to the most recently completed forecast run,\nand extends to 11:55:00 UTC on the 2nd day after the forecast run date.\nSo, for example, after completion of the 10-Nov-2017 forecast run,\nthis dataset included data from 2017-11-05 00:05:00 UTC to 2017-11-12 11:55:00 UTC.\n\nv17-02: sea surface height variable;\n        NEMO-3.6; ubcSSnBathymetry2V17-02 bathymetry; see infoUrl link for full details.\nv18-06: NEMO-3.6 SalishSeaCast-201806 configuration; ubcSSnBathymetry2V17-02 bathymetry;\n        see infoUrl link for full details.\nv18-12: NEMO-3.6 SalishSeaCast-201812 configuration; ubcSSnBathymetryV17-02 bathymetry;\n        see infoUrl link for full details.\nv19-05: NEMO-3.6 SalishSeaCast-201905 configuration; ubcSSnBathymetryV17-02 bathymetry;\n        see infoUrl link for full details.\nThis dataset is no longer versioned because it is derived from the hour-averaged fields if the NEMO configuration\nthat is presently being run in near-real-time; see https://salishsea.eos.ubc.ca/erddap/index.html for details."
+attribute,NC_GLOBAL,testOutOfDate,String,now+24hours
+attribute,NC_GLOBAL,time_coverage_end,String,2026-12-09T11:55:00Z
+attribute,NC_GLOBAL,time_coverage_start,String,2026-12-02T00:05:00Z
+attribute,NC_GLOBAL,timeStamp,String,2026-Dec-07 15:48:12 GMT
+attribute,NC_GLOBAL,title,String,"Forecast, Sand Heads, Sea Surface Height, 10min"
+attribute,NC_GLOBAL,uuid,String,a6fb3c63-6c79-4aa8-a0f5-780c00c60ac3
+attribute,NC_GLOBAL,Westernmost_Easting,double,-123.2953
+dimension,time,,double,"nValues=1080, evenlySpaced=true, averageSpacing=10m 0s"
+attribute,time,_CoordinateAxisType,String,Time
+attribute,time,actual_range,double,"1.7961699E9, 1.7968173E9"
+attribute,time,axis,String,T
+attribute,time,bounds,String,time_counter_bounds
+attribute,time,calendar,String,gregorian
+attribute,time,comment,String,time values are UTC at the centre of the intervals over which the calculated model results are averaged; e.g. the field average values for the 00:00 to 0:10 UTC 10 minute period on 2021-06-03 have a time value of 2021-06-03 00:05:00Z
+attribute,time,coverage_content_type,String,modelResult
+attribute,time,ioos_category,String,Time
+attribute,time,long_name,String,Time Axis
+attribute,time,standard_name,String,time
+attribute,time,time_origin,String,01-JAN-1970 00:00:00
+attribute,time,units,String,seconds since 1970-01-01T00:00:00Z
+dimension,longitude,,float,"nValues=1, onlyValue=-123.2953"
+attribute,longitude,_CoordinateAxisType,String,Lon
+attribute,longitude,actual_range,float,"-123.2953, -123.2953"
+attribute,longitude,axis,String,X
+attribute,longitude,bounds,String,bounds_nav_lon
+attribute,longitude,colorBarMaximum,String,-121.0
+attribute,longitude,colorBarMinimum,String,-127.0
+attribute,longitude,coverage_content_type,String,modelResult
+attribute,longitude,ioos_category,String,Location
+attribute,longitude,long_name,String,Longitude
+attribute,longitude,standard_name,String,longitude
+attribute,longitude,units,String,degrees_east
+dimension,latitude,,float,"nValues=1, onlyValue=49.09974"
+attribute,latitude,_CoordinateAxisType,String,Lat
+attribute,latitude,actual_range,float,"49.09974, 49.09974"
+attribute,latitude,axis,String,Y
+attribute,latitude,bounds,String,bounds_nav_lat
+attribute,latitude,colorBarMaximum,String,52.0
+attribute,latitude,colorBarMinimum,String,46.0
+attribute,latitude,coverage_content_type,String,modelResult
+attribute,latitude,ioos_category,String,Location
+attribute,latitude,long_name,String,Latitude
+attribute,latitude,standard_name,String,latitude
+attribute,latitude,units,String,degrees_north
+variable,ssh,,float,"time, longitude, latitude"
+attribute,ssh,_FillValue,float,1.0E20
+attribute,ssh,colorBarMaximum,double,4.0
+attribute,ssh,colorBarMinimum,double,-4.0
+attribute,ssh,coverage_content_type,String,modelResult
+attribute,ssh,ioos_category,String,sea_level
+attribute,ssh,long_name,String,Sea Surface Height
+attribute,ssh,missing_value,float,1.0E20
+attribute,ssh,standard_name,String,sea_surface_height_above_geoid
+attribute,ssh,units,String,m

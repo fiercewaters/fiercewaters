@@ -1,0 +1,170 @@
+Row Type,Variable Name,Attribute Name,Data Type,Value
+attribute,NC_GLOBAL,_NCProperties,String,"version=2,netcdf=4.9.2,hdf5=1.10.10"
+attribute,NC_GLOBAL,acknowledgement,String,"MEOPAR, Ocean Networks Canada (ONC), Digital Research Alliance of Canada"
+attribute,NC_GLOBAL,cdm_data_type,String,Grid
+attribute,NC_GLOBAL,comment,String,"If you use this dataset in your research,\nplease reference it with wording similar to the example below,\nand include citations of the publications below.\nInclusion of the date(s) when you downloaded the dataset,\nand the dataset id help to ensure reproducibility of your work.\n\nExample wording:\n\n3d SMELT biological model field values from the SalishSeaCast NEMO model\n(Soontiens et al, 2016; Moore-Maley et al, 2016; Soontiens and Allen, 2017; Olson et al, 2020; Suchy et al, 2023)\nwere downloaded from their ERDDAP server\n(https://salishsea.eos.ubc.ca/erddap/)\non DATE from dataset ubcSSg3DBiologyFields1hV21-11.\n\nCitations:\n\nSoontiens, N., Allen, S., Latornell, D., Le Souef, K., Machuca, I., Paquin, J.-P., Lu, Y., Thompson, K., Korabel, V., 2016.\nStorm surges in the Strait of Georgia simulated with a regional model.\nAtmosphere-Ocean 54 1-21.\nhttps://dx.doi.org/10.1080/07055900.2015.1108899\n\nMoore-Maley, B. L., Allen, S. E., and IansonD., 2016.\nLocally-driven interannual variability of near-surface pH and \u00ce\u00a9A in the Strait of Georgia.\nJ. Geophys. Res. Oceans, 121(3), 1600\u00e2\u20ac""1625.\nhttps://dx.doi.org/10.1002/2015JC011118\n\nSoontiens, N. and Allen, S., 2017.\nModelling sensitivities to mixing and advection in a sill-basin estuarine system.\nOcean Modelling, 112, 17-32.\nhttps://dx.doi.org/10.1016/j.ocemod.2017.02.008\n\nOlson, E. M., Allen, S. E., Do, Vy, Dunphy, M., and Ianson, D., 2020.\nAssessment of Nutrient Supply by a Tidal Jet in the Northern Strait of Georgia Based on a Biogeochemical Model.\nJ. Geophys. Res. Oceans, 125(8).\nhttps://doi.org/10.1029/2019JC015766\n\nSuchy, K. D., Olson, E. M., Allen, S. E., Galbraith, M., Herrmann, B., Keister, J.E., Perry, R.I., Sastri, A. R., Young, K., 2023.\nSeasonal and regional variability of model-based zooplankton biomass in the Salish Sea and evaluation against observations.\nProgress in Oceanography, 219, 103171.\nhttps://doi.org/10.1016/j.pocean.2023.103171"
+attribute,NC_GLOBAL,Conventions,String,"CF-1.6, COARDS, ACDD-1.3"
+attribute,NC_GLOBAL,creator_email,String,sallen@eoas.ubc.ca
+attribute,NC_GLOBAL,creator_name,String,SalishSeaCast Project Contributors
+attribute,NC_GLOBAL,creator_url,String,https://salishsea-meopar-docs.readthedocs.io/
+attribute,NC_GLOBAL,description,String,biogeochemical variables
+attribute,NC_GLOBAL,infoUrl,String,https://salishsea.eos.ubc.ca/
+attribute,NC_GLOBAL,institution,String,UBC EOAS
+attribute,NC_GLOBAL,institution_fullname,String,"Earth, Ocean & Atmospheric Sciences, University of British Columbia"
+attribute,NC_GLOBAL,keywords,String,"ammonia, ammonium, aquatic, biogenic, biogenic_silicon, biological, biosphere, chemistry, concentration, deptht, detritus, diatoms, dissolved, dissolved_organic_nitrogen, Earth Science > Biological Classification > Protists > Diatoms, Earth Science > Biosphere > Aquatic Ecosystems > Plankton > Zooplankton, Earth Science > Oceans > Ocean Chemistry > Ammonia, Earth Science > Oceans > Ocean Chemistry > Nitrate, Earth Science > Oceans > Ocean Chemistry > Nitrogen, Earth Science > Oceans > Ocean Chemistry > Organic Matter, Earth Science > Oceans > Ocean Chemistry > Silicate, ecosystems, flagellates, marine, mole_concentration_of_ammonium_in_sea_water, mole_concentration_of_diatoms_expressed_as_nitrogen_in_sea_water, mole_concentration_of_flagellates_expressed_as_nitrogen_in_sea_water, mole_concentration_of_nitrate_in_sea_water, mole_concentration_of_organic_detritus_expressed_as_nitrogen_in_sea_water, mole_concentration_of_organic_detritus_expressed_as_silicon_in_sea_water, mole_concentration_of_particulate_organic_matter_expressed_as_nitrogen_in_sea_water, mole_concentration_of_silicate_in_sea_water, mole_concentration_of_z1_zooplankton_expressed_as_nitrogen_in_sea_water, mole_concentration_of_z2_zooplankton_expressed_as_nitrogen_in_sea_water, n02, nh4, nitrate, nitrogen, no3, ocean, oceans, organic, particulate, particulate_organic_nitrogen, plankton, protists, river, sea, seawater, silicate, silicon, time_counter, tracer, water, zooplankton"
+attribute,NC_GLOBAL,keywords_vocabulary,String,GCMD Science Keywords
+attribute,NC_GLOBAL,license,String,"The SalishSeaCast NEMO model results are copyright\nby the SalishSeaCast Project Contributors and The University of British Columbia.\n\nThey are licensed under the Apache License, Version 2.0. https://www.apache.org/licenses/LICENSE-2.0"
+attribute,NC_GLOBAL,project,String,SalishSeaCast NEMO Model
+attribute,NC_GLOBAL,sourceUrl,String,(local files)
+attribute,NC_GLOBAL,standard_name_vocabulary,String,CF Standard Name Table v91
+attribute,NC_GLOBAL,summary,String,"Green, Salish Sea, 3d Biology Fields, Hourly, v21-11\n\n3d SMELT biological model field values averaged over 1 hour intervals\nfrom SalishSeaCast NEMO model runs with physics, biology and chemistry. The values are calculated for the entire model grid\nthat includes the Juan de Fuca Strait, the Strait of Georgia, Puget Sound,\nand Johnstone Strait on the coasts of Washington State and British Columbia.\nThe time values are UTC.\nThey are the centre of the intervals over which the calculated model results are averaged;\ne.g. the field average values for the 00:00 to 01:00 UTC hour on 2021-06-03 have a time value of 2021-06-03 00:30:00Z.\nGeo-location and depth data for the SalishSeaCast NEMO model grid are available in the ubcSSnBathymetry21-08 dataset.\n\nv17-02: Micromolar concentrations of ammonium, biogenic silicon, ciliates (mesodinium rubrum),\n        diatoms, dissolved organic nitrogen, flagellates (nanophytoplankton), mesozooplankton, microzooplankton,\n        nitrate, particulate organic nitrogen, silicon.\n        Fraser River water turbidity tracer.\n        NEMO-3.6; ubcSSnBathymetryV17-02 bathymetry; see infoUrl link for full details.\nv18-06: NEMO-3.6 SalishSeaCast-201806 configuration; ubcSSnBathymetryV17-02 bathymetry;\n        see infoUrl link for full details.\nv18-12: NEMO-3.6 SalishSeaCast-201812 configuration; ubcSSnBathymetryV17-02 bathymetry;\n        see infoUrl link for full details.\nv19-05: NEMO-3.6 SalishSeaCast-201905 configuration; ubcSSnBathymetryV17-02 bathymetry;\n        see infoUrl link for full details.\nv21-11: NEMO-3.6 SalishSeaCast-202111 configuration; ubcSSnBathymetryV21-08 bathymetry;\n        see infoUrl link for full details."
+attribute,NC_GLOBAL,testOutOfDate,String,now-16hours
+attribute,NC_GLOBAL,time_coverage_end,String,2026-12-07T23:30:00Z
+attribute,NC_GLOBAL,time_coverage_start,String,2007-01-01T00:30:00Z
+attribute,NC_GLOBAL,timeStamp,String,2026-Dec-07 16:03:13 GMT
+attribute,NC_GLOBAL,title,String,"Green, Salish Sea, 3d Biology Fields, Hourly, v21-11"
+attribute,NC_GLOBAL,uuid,String,5d128d33-68b8-44e3-8794-1fcc2b37afbf
+dimension,time,,double,"nValues=174744, evenlySpaced=true, averageSpacing=1h 0m 0s"
+attribute,time,_CoordinateAxisType,String,Time
+attribute,time,actual_range,double,"1.1676114E9, 1.7966862E9"
+attribute,time,axis,String,T
+attribute,time,calendar,String,gregorian
+attribute,time,comment,String,"time values are UTC at the centre of the intervals over which the calculated model results are averaged;\ne.g. the field average values for the 00:00 to 01:00 UTC hour on 2021-06-03 have a time value of 2021-06-03 00:30:00Z."
+attribute,time,coverage_content_type,String,modelResult
+attribute,time,ioos_category,String,Time
+attribute,time,long_name,String,Time axis
+attribute,time,standard_name,String,time
+attribute,time,time_origin,String,01-JAN-1970 00:00:00
+attribute,time,units,String,seconds since 1970-01-01T00:00:00Z
+dimension,depth,,float,"nValues=40, evenlySpaced=false, averageSpacing=11.306823069230768"
+attribute,depth,_CoordinateAxisType,String,Height
+attribute,depth,_CoordinateZisPositive,String,down
+attribute,depth,actual_range,float,"0.5000003, 441.4661"
+attribute,depth,axis,String,Z
+attribute,depth,coverage_content_type,String,modelResult
+attribute,depth,ioos_category,String,Location
+attribute,depth,long_name,String,Depth
+attribute,depth,name,String,deptht
+attribute,depth,positive,String,down
+attribute,depth,standard_name,String,depth
+attribute,depth,units,String,m
+dimension,gridY,,short,"nValues=898, evenlySpaced=true, averageSpacing=1.0"
+attribute,gridY,actual_range,short,"0, 897"
+attribute,gridY,comment,String,"gridY values are grid indices in the model y-direction;\ngeo-location data for the SalishSeaCast NEMO model grid is available in the ubcSSnBathymetryV21-08 dataset."
+attribute,gridY,coverage_content_type,String,modelResult
+attribute,gridY,ioos_category,String,location
+attribute,gridY,long_name,String,Grid Y
+attribute,gridY,standard_name,String,y
+attribute,gridY,units,String,count
+dimension,gridX,,short,"nValues=398, evenlySpaced=true, averageSpacing=1.0"
+attribute,gridX,actual_range,short,"0, 397"
+attribute,gridX,comment,String,"gridX values are grid indices in the model x-direction;\ngeo-location data for the SalishSeaCast NEMO model grid is available in the ubcSSnBathymetryV21-08 dataset."
+attribute,gridX,coverage_content_type,String,modelResult
+attribute,gridX,ioos_category,String,location
+attribute,gridX,long_name,String,Grid X
+attribute,gridX,standard_name,String,x
+attribute,gridX,units,String,count
+variable,ammonium,,float,"time, depth, gridY, gridX"
+attribute,ammonium,_FillValue,float,1.0E20
+attribute,ammonium,colorBarMaximum,double,5.0
+attribute,ammonium,colorBarMinimum,double,0.0
+attribute,ammonium,colorBarPalette,String,KT_matter
+attribute,ammonium,coverage_content_type,String,modelResult
+attribute,ammonium,ioos_category,String,dissolved_nutrients
+attribute,ammonium,long_name,String,Ammonium Concentration
+attribute,ammonium,missing_value,float,1.0E20
+attribute,ammonium,standard_name,String,mole_concentration_of_ammonium_in_sea_water
+attribute,ammonium,units,String,mmol m-3
+variable,biogenic_silicon,,float,"time, depth, gridY, gridX"
+attribute,biogenic_silicon,_FillValue,float,1.0E20
+attribute,biogenic_silicon,colorBarMaximum,double,70.0
+attribute,biogenic_silicon,colorBarMinimum,double,0.0
+attribute,biogenic_silicon,colorBarPalette,String,KT_turbid
+attribute,biogenic_silicon,coverage_content_type,String,modelResult
+attribute,biogenic_silicon,ioos_category,String,dissolved_nutrients
+attribute,biogenic_silicon,long_name,String,Biogenic Silicon Concentration
+attribute,biogenic_silicon,missing_value,float,1.0E20
+attribute,biogenic_silicon,standard_name,String,mole_concentration_of_organic_detritus_expressed_as_silicon_in_sea_water
+attribute,biogenic_silicon,units,String,mmol m-3
+variable,diatoms,,float,"time, depth, gridY, gridX"
+attribute,diatoms,_FillValue,float,1.0E20
+attribute,diatoms,colorBarMaximum,double,20.0
+attribute,diatoms,colorBarMinimum,double,0.0
+attribute,diatoms,colorBarPalette,String,KT_algae
+attribute,diatoms,coverage_content_type,String,modelResult
+attribute,diatoms,ioos_category,String,biology
+attribute,diatoms,long_name,String,Diatoms Concentration
+attribute,diatoms,missing_value,float,1.0E20
+attribute,diatoms,standard_name,String,mole_concentration_of_diatoms_expressed_as_nitrogen_in_sea_water
+attribute,diatoms,units,String,mmol m-3
+variable,dissolved_organic_nitrogen,,float,"time, depth, gridY, gridX"
+attribute,dissolved_organic_nitrogen,_FillValue,float,1.0E20
+attribute,dissolved_organic_nitrogen,colorBarPalette,String,KT_amp
+attribute,dissolved_organic_nitrogen,coverage_content_type,String,modelResult
+attribute,dissolved_organic_nitrogen,ioos_category,String,dissolved_nutrients
+attribute,dissolved_organic_nitrogen,long_name,String,Dissolved Organic N Concentration
+attribute,dissolved_organic_nitrogen,missing_value,float,1.0E20
+attribute,dissolved_organic_nitrogen,standard_name,String,mole_concentration_of_organic_detritus_expressed_as_nitrogen_in_sea_water
+attribute,dissolved_organic_nitrogen,units,String,mmol m-3
+variable,flagellates,,float,"time, depth, gridY, gridX"
+attribute,flagellates,_FillValue,float,1.0E20
+attribute,flagellates,colorBarMaximum,double,128.0
+attribute,flagellates,colorBarMinimum,double,0.0
+attribute,flagellates,colorBarPalette,String,KT_algae
+attribute,flagellates,coverage_content_type,String,modelResult
+attribute,flagellates,ioos_category,String,biology
+attribute,flagellates,long_name,String,Flagellates Concentration
+attribute,flagellates,missing_value,float,1.0E20
+attribute,flagellates,standard_name,String,mole_concentration_of_flagellates_expressed_as_nitrogen_in_sea_water
+attribute,flagellates,units,String,mmol m-3
+variable,z2_zooplankton,,float,"time, depth, gridY, gridX"
+attribute,z2_zooplankton,_FillValue,float,1.0E20
+attribute,z2_zooplankton,colorBarPalette,String,KT_algae
+attribute,z2_zooplankton,comment,String,"The Z2 zooplankton class is the highest trophic level whose grazing impact is included in the model\nand represents groups with larger body size,\nlonger life cycles,\nand slower grazing rates\n(e.g., diapausing copepod species, euphausiids, amphipods and hydrozoan jellies)."
+attribute,z2_zooplankton,coverage_content_type,String,modelResult
+attribute,z2_zooplankton,ioos_category,String,biology
+attribute,z2_zooplankton,long_name,String,Z2 Zooplankton Concentration
+attribute,z2_zooplankton,missing_value,float,1.0E20
+attribute,z2_zooplankton,standard_name,String,mole_concentration_of_z2_zooplankton_expressed_as_nitrogen_in_sea_water
+attribute,z2_zooplankton,units,String,mmol m-3
+variable,z1_zooplankton,,float,"time, depth, gridY, gridX"
+attribute,z1_zooplankton,_FillValue,float,1.0E20
+attribute,z1_zooplankton,colorBarPalette,String,KT_algae
+attribute,z1_zooplankton,comment,String,"The Z1 zooplankton class freely evolves based on model dynamics and includes groups with relatively small body size,\nshort life cycles,\nhigh grazing rates,\nor some combination of the three\n(e.g., non-diapausing copepods, all copepod nauplii, dinoflagellates, foraminiferans, and larvaceans)."
+attribute,z1_zooplankton,coverage_content_type,String,modelResult
+attribute,z1_zooplankton,ioos_category,String,biology
+attribute,z1_zooplankton,long_name,String,Z1 Zooplankton Concentration
+attribute,z1_zooplankton,missing_value,float,1.0E20
+attribute,z1_zooplankton,standard_name,String,mole_concentration_of_z1_zooplankton_expressed_as_nitrogen_in_sea_water
+attribute,z1_zooplankton,units,String,mmol m-3
+variable,nitrate,,float,"time, depth, gridY, gridX"
+attribute,nitrate,_FillValue,float,1.0E20
+attribute,nitrate,colorBarMaximum,double,40.0
+attribute,nitrate,colorBarMinimum,double,0.0
+attribute,nitrate,colorBarPalette,String,KT_tempo
+attribute,nitrate,coverage_content_type,String,modelResult
+attribute,nitrate,ioos_category,String,dissolved_nutrients
+attribute,nitrate,long_name,String,Nitrate Concentration
+attribute,nitrate,missing_value,float,1.0E20
+attribute,nitrate,standard_name,String,mole_concentration_of_nitrate_in_sea_water
+attribute,nitrate,units,String,mmol m-3
+variable,particulate_organic_nitrogen,,float,"time, depth, gridY, gridX"
+attribute,particulate_organic_nitrogen,_FillValue,float,1.0E20
+attribute,particulate_organic_nitrogen,colorBarPalette,String,KT_amp
+attribute,particulate_organic_nitrogen,coverage_content_type,String,modelResult
+attribute,particulate_organic_nitrogen,ioos_category,String,dissolved_nutrients
+attribute,particulate_organic_nitrogen,long_name,String,Particulate Organic N Concentration
+attribute,particulate_organic_nitrogen,missing_value,float,1.0E20
+attribute,particulate_organic_nitrogen,standard_name,String,mole_concentration_of_particulate_organic_matter_expressed_as_nitrogen_in_sea_water
+attribute,particulate_organic_nitrogen,units,String,mmol m-3
+variable,silicon,,float,"time, depth, gridY, gridX"
+attribute,silicon,_FillValue,float,1.0E20
+attribute,silicon,colorBarMaximum,double,70.0
+attribute,silicon,colorBarMinimum,double,0.0
+attribute,silicon,colorBarPalette,String,KT_turbid
+attribute,silicon,coverage_content_type,String,modelResult
+attribute,silicon,ioos_category,String,dissolved_nutrients
+attribute,silicon,long_name,String,Silicon Concentration
+attribute,silicon,missing_value,float,1.0E20
+attribute,silicon,standard_name,String,mole_concentration_of_silicate_in_sea_water
+attribute,silicon,units,String,mmol m-3
