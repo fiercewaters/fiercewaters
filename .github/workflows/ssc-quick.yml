@@ -1,18 +1,32 @@
-# One-off research check for Brentwood Bay: SalishSeaCast dataset list, freshness and the rolling surface
-# forecast. Results go to the run log (gzip + base64 tar). Runs only on this research branch.
+# One-off research check for Brentwood Bay: SalishSeaCast freshness and the rolling surface forecast.
+# Short timeouts; results go to the run log. Runs only on this research branch.
 name: Brentwood SalishSeaCast quick check
 on:
   workflow_dispatch:
   push:
     branches: [research/brentwood-quick]
-    paths: [".github/workflows/ssc-quick.yml", "tools/ssc_research.py"]
+    paths: [".github/workflows/ssc-quick.yml"]
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - run: SKIP_HISTORY=1 python3 tools/ssc_research.py
-      - run: tar czf - out | base64 -w 76 | sed 's/^/B64_out /'
+      - name: Probe
+        run: |
+          E=https://salishsea.eos.ubc.ca/erddap
+          f() { echo "=== $1"; curl -sS -g -m ${3:-90} -A "glow-forecast research" -o "$1" -w "HTTP %{http_code} %{size_download} bytes %{time_total}s\n" "$2" || echo "FAILED $1"; head -c ${4:-1500} "$1"; echo; }
+          f search.csv "$E/search/index.csv?page=1&itemsPerPage=400&searchFor=ubcSS" 120 400
+          cut -d, -f1-20 search.csv | grep -oE 'ubcSS[A-Za-z0-9_-]+' | sort -u | tee ids.txt
+          for d in $(grep -E '^ubcSSf|1dV21|BiologyFields1hV21|PhysicsFields1hV21|TracerFields1hV21' ids.txt | sort -u); do
+            f "info_$d.csv" "$E/info/$d/index.csv" 90 0
+            grep -E '^(dimension|variable),|time_coverage_(start|end)|,actual_range' "info_$d.csv" | grep -vE ',(colorBar|ioos|coverage_content)' | head -40
+          done
+          f phys_last.csv "$E/griddap/ubcSSg3DPhysicsFields1hV21-11.csv?temperature[(last)][0][337][202],salinity[(last)][0][337][202]" 60
+          f bio_last.csv "$E/griddap/ubcSSg3DBiologyFields1hV21-11.csv?diatoms[(last)][0][337][202],flagellates[(last)][0][337][202]" 60
+          f phys_day.csv "$E/griddap/ubcSSg3DPhysicsFields1hV21-11.csv?temperature[(2015-07-01T00:30:00Z):1:(2015-07-01T23:30:00Z)][0][337][202]" 120
+          f phys_month.csv "$E/griddap/ubcSSg3DPhysicsFields1hV21-11.csv?temperature[(2015-07-01T00:30:00Z):1:(2015-07-31T23:30:00Z)][0][337][202]" 300 300
+          for d in $(grep -E '^ubcSSf' ids.txt); do
+            f "fc_$d.csv" "$E/griddap/$d.csv?time[(last-47):1:(last)]" 60 4000
+          done
