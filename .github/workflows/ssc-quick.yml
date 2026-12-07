@@ -1,0 +1,18 @@
+# One-off research check for Brentwood Bay: SalishSeaCast dataset list, freshness and the rolling surface
+# forecast. Results go to the run log (gzip + base64 tar). Runs only on this research branch.
+name: Brentwood SalishSeaCast quick check
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/ssc-quick.yml", "tools/ssc_research.py"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: SKIP_HISTORY=1 python3 tools/ssc_research.py
+      - run: tar czf - out | base64 -w 76 | sed 's/^/B64_out /'

@@ -1,0 +1,38 @@
+# One-off research pull for Brentwood Bay: DFO-IOS CTD and bottle casts in Saanich Inlet (top 5 m, 2007 on)
+# from CIOOS Pacific ERDDAP, to check SalishSeaCast against measurements. Results go to the run log
+# (gzip + base64). Runs only on the research branch.
+name: Brentwood IOS casts
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/ios-casts.yml", ".github/workflows/ssc-quick.yml"]
+permissions:
+  contents: read
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch casts
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse
+          base = "https://erddap.cioos.ca/erddap/tabledap/"
+          c = ["latitude>=48.47", "latitude<=48.685", "longitude>=-123.58", "longitude<=-123.445", "time>=2007-01-01T00:00:00Z", "depth<=5.5"]
+          cons = "&" + "&".join(urllib.parse.quote(x, safe="=") for x in c)
+          for name, ds, vars_ in [("ctd", "IOS_CTD_Profiles", "profile,time,latitude,longitude,depth,sea_water_temperature,sea_water_practical_salinity"),
+                                   ("bot", "IOS_BOT_Profiles", "")]:
+              url = base + ds + ".csv?" + vars_ + cons
+              print(url, flush=True)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "glow-forecast research"}), timeout=600) as r:
+                      b = r.read(); print(name, r.status, len(b))
+              except urllib.error.HTTPError as e:
+                  b = e.read(); print(name, "HTTP", e.code, b[:500])
+              open(name + ".csv", "wb").write(b)
+          PY
+          wc -l ctd.csv bot.csv; head -3 ctd.csv; head -2 bot.csv | cut -c1-3000
+      - name: Print to log
+        run: |
+          for f in ctd.csv bot.csv; do echo "FILE $f"; gzip -9c $f | base64 -w 76 | sed "s/^/B64_${f%.csv} /"; done
