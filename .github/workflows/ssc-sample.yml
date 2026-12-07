@@ -1,0 +1,34 @@
+# One-off research pull for Brentwood Bay: SalishSeaCast daily samples 2007-2026 at the inlet cell, plus
+# the monthly-mean datasets. Results go to the run logs (gzip + base64). Runs only on this research branch.
+name: Brentwood SalishSeaCast samples
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/ssc-sample.yml", "tools/ssc_sample.py"]
+permissions:
+  contents: read
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: |
+          E=https://salishsea.eos.ubc.ca/erddap/griddap
+          curl -sS -g -m 1500 -A "glow-forecast research" -o mo_phys.csv -w "phys %{http_code} %{time_total}s\n" "$E/ubcSSg3DPhysicsFields1moV21-11.csv?temperature[(2007-01-01):1:(last)][0][337][202],salinity[(2007-01-01):1:(last)][0][337][202]"
+          curl -sS -g -m 1500 -A "glow-forecast research" -o mo_bio.csv -w "bio %{http_code} %{time_total}s\n" "$E/ubcSSg3DBiologyFields1moV21-11.csv?diatoms[(2007-01-01):1:(last)][0][337][202],flagellates[(2007-01-01):1:(last)][0][337][202],nitrate[(2007-01-01):1:(last)][0][337][202]"
+          for f in mo_phys.csv mo_bio.csv; do wc -l $f; gzip -9c $f | base64 -w 76 | sed "s/^/B64_${f%.csv} /"; done
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        years: ["2007 2011", "2012 2016", "2017 2021", "2022 2026"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/ssc_sample.py ${{ matrix.years }} daily.csv
+        timeout-minutes: 320
+      - if: always()
+        run: wc -l daily.csv; gzip -9c daily.csv | base64 -w 76 | sed "s/^/B64_daily /"
