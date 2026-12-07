@@ -1,0 +1,36 @@
+# One-off research pull: hourly wind and rain history for Tomales Bay from the Open-Meteo archive.
+# Run by hand from the Actions tab; the CSV is attached to the run as an artifact.
+name: Open-Meteo archive pull
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/openmeteo-archive.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch hourly wind and precipitation
+        run: |
+          curl -sSf --retry 4 -o om.json "https://archive-api.open-meteo.com/v1/archive?latitude=38.19&longitude=-122.91&start_date=2020-05-01&end_date=2026-12-06&hourly=wind_speed_10m,precipitation&wind_speed_unit=ms&timezone=America/Los_Angeles"
+          python3 - <<'PY'
+          import json, csv
+          d = json.load(open('om.json'))
+          h = d['hourly']
+          with open('openmeteo_hourly_2020_2026.csv', 'w', newline='') as f:
+              w = csv.writer(f)
+              w.writerow(['time', 'wind_speed_10m', 'precipitation'])
+              for row in zip(h['time'], h['wind_speed_10m'], h['precipitation']):
+                  w.writerow(row)
+          print(len(h['time']), 'rows', h['time'][0], h['time'][-1], 'model', d.get('generationtime_ms'), d.get('elevation'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmeteo-tomales
+          path: openmeteo_hourly_2020_2026.csv
