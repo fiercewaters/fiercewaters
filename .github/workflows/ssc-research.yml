@@ -1,0 +1,35 @@
+# One-off research pull for Brentwood Bay: SalishSeaCast model history at the inlet cell, the rolling
+# surface forecast, and a CORS check of candidate live-data sources. Runs only on the research branch
+# and commits its results there (research-out/). Nothing here touches main or the live site.
+name: Brentwood SalishSeaCast research
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-ssc]
+    paths: [".github/workflows/ssc-research.yml", "tools/ssc_research.py"]
+permissions:
+  contents: write
+concurrency:
+  group: ssc-research
+  cancel-in-progress: true
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull and test
+        run: python tools/ssc_research.py
+        timeout-minutes: 320
+      - name: Commit results to this branch
+        if: always()
+        run: |
+          rm -rf research-out && mkdir -p research-out && cp -r out/* research-out/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add research-out
+          git commit -m "Brentwood research results $(date -u +%FT%TZ)" || echo "nothing to commit"
+          git push origin HEAD:research/brentwood-ssc
