@@ -1,6 +1,6 @@
-# fiercewaters.com
+# oceanglow.net
 
-This repository is the whole website. GitHub hosts it for free with **GitHub Pages**: whatever is on the `main` branch is what people see at <https://fiercewaters.com>, usually within a minute or two of a push.
+This repository is the whole website. GitHub hosts it for free with **GitHub Pages**: whatever is on the `main` branch is what people see at <https://oceanglow.net>, usually within a minute or two of a push.
 
 There is no build step, database or server. Each file here is served exactly as it is.
 
@@ -8,20 +8,20 @@ There is no build step, database or server. Each file here is served exactly as 
 
 | File | What it is |
 |---|---|
-| `index.html` | The home page. |
+| `index.html` | The home page, a "coming soon" placeholder. |
 | `404.html` | The page people see when they type an address that doesn't exist. |
-| `CNAME` | Tells GitHub Pages to answer on fiercewaters.com. Don't delete it, or the site falls back to a github.io address. |
+| `CNAME` | Tells GitHub Pages to answer on oceanglow.net. Don't delete it, or the site falls back to a github.io address. |
 | `.nojekyll` | An empty file that tells GitHub to serve the files as they are, skipping its Jekyll blog engine. |
-| `images/` | Web-sized copies of the logo (WebP for modern browsers, JPEG as a fallback). |
+| `images/` | Web-sized copies of the old Fierce Waters logo, no longer used by the pages. |
 | `favicon.ico`, `favicon.png`, `apple-touch-icon.png` | The little icon in browser tabs and on phone home screens. |
-| `fierceLogo.png` | The original full-size logo (1.6 MB). Kept as the master copy. The pages use the smaller copies in `images/`. |
+| `fierceLogo.png` | The original full-size Fierce Waters logo (1.6 MB), kept as a master copy. |
 
 ## How the domain is connected
 
 Two pieces have to agree:
 
-1. The `CNAME` file in this repository says `fiercewaters.com`.
-2. At the company where the domain is registered, the DNS records point fiercewaters.com at GitHub's servers.
+1. The `CNAME` file in this repository says `oceanglow.net`.
+2. In Cloudflare, where the domain is registered, the DNS records point oceanglow.net at GitHub's servers.
 
 On GitHub, **Settings → Pages** shows the custom domain, which branch is published, and the "Enforce HTTPS" switch. If the site ever goes down after a domain renewal, check those two places first.
 
