@@ -1,5 +1,5 @@
 # One-off research pull: hourly wind and rain history for Tomales Bay from the Open-Meteo archive.
-# Run by hand from the Actions tab; the CSV is attached to the run as an artifact.
+# Run by hand from the Actions tab; the CSV is printed to the log.
 name: Open-Meteo archive pull
 
 on:
@@ -30,7 +30,5 @@ jobs:
                   w.writerow(row)
           print(len(h['time']), 'rows', h['time'][0], h['time'][-1], 'model', d.get('generationtime_ms'), d.get('elevation'))
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: openmeteo-tomales
-          path: openmeteo_hourly_2020_2026.csv
+      - name: Print the CSV to the log (gzip + base64)
+        run: gzip -9c openmeteo_hourly_2020_2026.csv | base64 -w 76 | sed 's/^/OMB64 /'
