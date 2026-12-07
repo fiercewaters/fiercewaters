@@ -1,4 +1,55 @@
-Error {
-    code=400;
-    message="Bad Request: Query error: Unrecognized variable=\"timeCoverageStart\".";
-}
+datasetID,title,dataStructure,minTime,maxTime
+,,,UTC,UTC
+allDatasets,* The List of All Active Datasets in this ERDDAP *,table,,
+ubcSSFVCOM-VHFR-BaroclinicR12,"Files, FVCOM, Vancouver Harbour and Fraser River, Baroclinic, R12",table,,
+ubcSSFVCOM-VHFR-BaroclinicX2,"Files, FVCOM, Vancouver Harbour and Fraser River, Baroclinic, X2",table,,
+ubcSSFVCOM-VHFRLowFilesV2,"Files, FVCOM, Vancouver Harbour and Fraser River, Barotropic, V2",table,,
+ubcSSWaveWatch3-SoGFilesV17-02,"Files, WAVEWATCH III\u00ae, Strait of Georgia, V17-02",table,,
+ubcSSfBoundaryBaySSH10m,"Forecast, Boundary Bay, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfCampbellRiverSSH10m,"Forecast, Campbell River, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfCherryPointSSH10m,"Forecast, Cherry Point, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfFridayHarborSSH10m,"Forecast, Friday Harbor, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfHalfmoonBaySSH10m,"Forecast, Halfmoon Bay, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfNanaimoSSH10m,"Forecast, Nanaimo, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfNeahBaySSH10m,"Forecast, Neah Bay, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfNewWestminsterSSH10m,"Forecast, New Westminster, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfPatriciaBaySSH10m,"Forecast, Patricia Bay, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfPointAtkinsonSSH10m,"Forecast, Point Atkinson, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfPortRenfrewSSH10m,"Forecast, Port Renfrew, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSf2DWaveFields30mV17-02,"Forecast, Salish Sea, 2d Wave Fields, 30min, v17-02",grid,2026-12-02T00:00:00Z,2026-12-09T11:30:00Z
+ubcSSf3DuGridFields1h,"Forecast, Salish Sea, 3d u Grid Variable Fields, Hourly",grid,2026-12-02T00:30:00Z,2026-12-09T11:30:00Z
+ubcSSf3DvGridFields1h,"Forecast, Salish Sea, 3d v Grid Variable Fields, Hourly",grid,2026-12-02T00:30:00Z,2026-12-09T11:30:00Z
+ubcSSfDepthAvgdCurrents1h,"Forecast, Salish Sea, Near-surface Depth Averaged Currents, 1h",grid,2026-12-02T00:30:00Z,2026-12-09T11:30:00Z
+ubcSSfSurfaceTracerFields1h,"Forecast, Salish Sea, Surface Tracer Fields, Hourly",grid,2026-12-02T00:30:00Z,2026-12-09T11:30:00Z
+ubcSSfSandHeadsSSH10m,"Forecast, Sand Heads, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfSandyCoveSSH10m,"Forecast, Sandy Cove, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfSquamishSSH10m,"Forecast, Squamish, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfVictoriaSSH10m,"Forecast, Victoria, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSfWoodwardsLandingSSH10m,"Forecast, Woodwards Landing, Sea Surface Height, 10min",grid,2026-12-02T00:05:00Z,2026-12-09T11:55:00Z
+ubcSSg3DBiologyFields1hV21-11,"Green, Salish Sea, 3d Biology Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DBiologyFields1moV21-11,"Green, Salish Sea, 3d Biology Fields, Monthly, v21-11",grid,2007-01-15T12:00:00Z,2026-11-15T00:00:00Z
+ubcSSg3DChemistryFields1hV21-11,"Green, Salish Sea, 3d Chemistry Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DChemistryFields1moV21-11,"Green, Salish Sea, 3d Chemistry Fields, Monthly, v21-11",grid,2007-01-15T12:00:00Z,2026-11-15T00:00:00Z
+ubcSSg3DLightFields1hV21-11,"Green, Salish Sea, 3d PAR and Turbidity Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DLightFields1moV21-11,"Green, Salish Sea, 3d PAR and Turbidity Fields, Monthly, v21-11",grid,2007-01-15T12:00:00Z,2026-11-15T00:00:00Z
+ubcSSg3DPhysicsFields1hV21-11,"Green, Salish Sea, 3d Physics Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DPhysicsFields1moV21-11,"Green, Salish Sea, 3d Physics Fields, Monthly, v21-11",grid,2007-01-15T12:00:00Z,2026-11-15T00:00:00Z
+ubcSSg3DuGridFields1hV21-11,"Green, Salish Sea, 3d u Grid Variable Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DvGridFields1hV21-11,"Green, Salish Sea, 3d v Grid Variable Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DVariableVolumeLayers1hV21-11,"Green, Salish Sea, 3d Variable Volume Layers Field, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSg3DwGridFields1hV21-11,"Green, Salish Sea, 3d w Grid Variable Fields, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSgSeaSurfaceCO2FluxField1hV21-11,"Green, Salish Sea, Sea Surface CO2 Flux Field, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSgSeaSurfaceHeightField1hV21-11,"Green, Salish Sea, Sea Surface Height Field, Hourly, v21-11",grid,2007-01-01T00:30:00Z,2026-12-07T23:30:00Z
+ubcSSaSurfaceAtmosphereFieldsV1,"HRDPS, Salish Sea, Atmospheric Forcing Fields, Hourly, v1",grid,2014-09-12T00:00:00Z,2023-02-22T23:00:00Z
+ubcSSaAtmosphereGridV1,"HRDPS, Salish Sea, Atmospheric Forcing Grid, Geo-location, v1",grid,,
+ubcSSaSurfaceAtmosphereFieldsV23-02,"HRDPS, SalishSeaCast, Atmospheric Forcing Fields, Hourly, v23-02",grid,2023-02-15T00:00:00Z,2026-12-07T23:00:00Z
+ubcSSaAtmosphereGridV23-02,"HRDPS, SalishSeaCast, Atmospheric Forcing Grid, Geo-location, v23-02",grid,,
+ubcONCTWDP1mV18-01,"ONC, Strait of Georgia, BC Ferries, Tsawwassen - Duke Point, 1min, v18-01",table,2012-05-10T00:00:00Z,2026-11-10T15:16:00Z
+ubcONCSCVIPCTD15mV1,"ONC, Strait of Georgia, Central Node, Salinity and Temperature, 15min, v1",table,2014-09-01T00:00:00Z,2026-12-06T23:45:00Z
+ubcONCSEVIPCTD15mV1,"ONC, Strait of Georgia, East Node, Salinity and Temperature, 15min, v1",table,2014-09-01T00:00:00Z,2026-12-06T23:45:00Z
+ubcONCLSBBLCTD15mV1,"ONC, Strait of Georgia, Fraser River Delta Lower Slope BBL Node, Salinity and Temperature, 15min, v1",table,2014-09-01T00:00:00Z,2017-11-03T18:45:00Z
+ubcONCUSDDLCTD15mV1,"ONC, Strait of Georgia, Fraser River Delta Upper Slope DDL Node, Salinity and Temperature, 15min, v1",table,2014-09-01T00:00:00Z,2019-12-22T20:45:00Z
+ubcSSn2DMeshMaskV21-08,"SalishSeaCast NEMO Model Grid, 2D Mesh Mask, v21-08",grid,2007-01-01T00:30:00Z,2007-01-01T00:30:00Z
+ubcSSn3DMeshMaskV21-08,"SalishSeaCast NEMO Model Grid, 3D Mesh Mask, v21-08",grid,2007-01-01T00:30:00Z,2007-01-01T00:30:00Z
+ubcSSnBathymetryV21-08,"SalishSeaCast NEMO Model Grid, Geo-location and Bathymetry, v21-08",grid,,
+ubcVFPA2ndNarrowsCurrent2sV1,"VFPA, Vancouver Harbour, 2nd Narrows Rail Bridge, Current, 2sec, v1",table,2017-11-21T00:00:00Z,2026-12-06T22:57:00Z
