@@ -1,6 +1,6 @@
 // Glow forecast report service.
-//   GET  /reports?night=YYYY-MM-DD  -> the reports for that night (defaults to the current night)
-//   POST /reports                   -> add or replace this visitor's report for the current night
+//   GET  /reports?site=ID&night=YYYY-MM-DD -> the reports for that location and night (defaults: Brentwood Bay, the current night)
+//   POST /reports                          -> add or replace this visitor's report for the current night at a location
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
 import { screen } from './screen.js';
@@ -9,6 +9,10 @@ import { refresh, latest } from './onc.js';
 
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
+// Locations with a forecast page, and the time zone that decides which night a report belongs to.
+const SITES = { 'brentwood-bay': 'America/Vancouver', 'tomales-bay': 'America/Los_Angeles' };
+const DEFAULT_SITE = 'brentwood-bay';
+const siteOf = (v) => (typeof v === 'string' && Object.hasOwn(SITES, v) ? v : null);
 const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
 const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
 const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
@@ -47,11 +51,14 @@ export default {
 };
 
 async function list(url, env, cors) {
+  const sq = url.searchParams.get('site');
+  const site = sq == null ? DEFAULT_SITE : siteOf(sq);
+  if (!site) return json({ error: 'Unknown location.' }, 400, cors);
   const q = url.searchParams.get('night');
-  const night = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : nightKey(Date.now());
+  const night = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : nightKey(Date.now(), SITES[site]);
   const { results } = await env.DB.prepare(
-    'SELECT score, location, at, text, verdict, reason FROM reports WHERE night = ?1 ORDER BY at DESC LIMIT 500'
-  ).bind(night).all();
+    'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 ORDER BY at DESC LIMIT 500'
+  ).bind(site, night).all();
   // Only descriptions that passed the check are sent back out.
   const reports = results.map((r) => ({
     night, score: r.score, where: r.location, at: r.at,
@@ -59,7 +66,7 @@ async function list(url, env, cors) {
     hasText: !!r.text,
     screen: r.verdict ? { verdict: r.verdict, reason: r.reason || '' } : null,
   }));
-  return json({ night, reports }, 200, { ...cors, 'Cache-Control': 'public, max-age=20' });
+  return json({ site, night, reports }, 200, { ...cors, 'Cache-Control': 'public, max-age=20' });
 }
 
 async function submit(req, env, cors) {
@@ -69,6 +76,8 @@ async function submit(req, env, cors) {
   try { b = JSON.parse(raw); } catch { return json({ error: 'Bad request.' }, 400, cors); }
 
   const score = b.score, where = b.where, client = b.client;
+  const site = b.site == null ? DEFAULT_SITE : siteOf(b.site);
+  if (!site) return json({ error: 'Unknown location.' }, 400, cors);
   const text = typeof b.text === 'string' ? b.text.replace(/\s+/g, ' ').trim().slice(0, 280) : '';
   if (!Number.isInteger(score) || score < 0 || score > 5) return json({ error: 'Pick a rating from 0 to 5.' }, 400, cors);
   if (!WHERE.includes(where)) return json({ error: 'Pick where you were.' }, 400, cors);
@@ -87,10 +96,10 @@ async function submit(req, env, cors) {
     return json({ error: 'Reports aren\'t switched on yet.' }, 503, cors);
   }
 
-  const now = Date.now(), night = nightKey(now);
+  const now = Date.now(), night = nightKey(now, SITES[site]);
   const ipHash = await sha256(`${env.HASH_SALT || env.TURNSTILE_SECRET || 'dev'}|${night}|${ip}`);
 
-  const prev = await env.DB.prepare('SELECT at FROM reports WHERE night = ?1 AND client = ?2').bind(night, client).first();
+  const prev = await env.DB.prepare('SELECT at FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3').bind(site, night, client).first();
   if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'Please wait a couple of minutes before changing your report.' }, 429, cors);
   if (!prev) {
     const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1 AND ip_hash = ?2').bind(night, ipHash).first();
@@ -101,15 +110,15 @@ async function submit(req, env, cors) {
 
   const s = screen(text, score);
   await env.DB.prepare(
-    `INSERT INTO reports (night, client, score, location, at, text, verdict, reason, ip_hash)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-     ON CONFLICT (night, client) DO UPDATE SET score = excluded.score, location = excluded.location, at = excluded.at,
+    `INSERT INTO reports (night, client, score, location, at, text, verdict, reason, ip_hash, site)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+     ON CONFLICT (site, night, client) DO UPDATE SET score = excluded.score, location = excluded.location, at = excluded.at,
        text = excluded.text, verdict = excluded.verdict, reason = excluded.reason, ip_hash = excluded.ip_hash`
-  ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash).run();
+  ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash, site).run();
 
   return json({
     ok: true, replaced: !!prev,
-    report: { night, score, where, at: now, text: s && s.verdict === 'plausible' ? text : '', hasText: !!text, screen: s },
+    report: { site, night, score, where, at: now, text: s && s.verdict === 'plausible' ? text : '', hasText: !!text, screen: s },
   }, 200, cors);
 }
 
