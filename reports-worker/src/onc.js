@@ -13,7 +13,7 @@ export const SERIES = [
 async function fetchSeries(env, [name, loc, cat, prop], since) {
   const q = new URLSearchParams({ locationCode: loc, deviceCategoryCode: cat, propertyCode: prop, dateFrom: since,
     resamplePeriod: '3600', resampleType: 'avg', rowLimit: '200', token: env.ONC_TOKEN });
-  const res = await fetch('https://data.oceannetworks.ca/api/scalardata/location?' + q, { headers: { 'User-Agent': 'glow-forecast (fiercewaters.com)' } });
+  const res = await fetch('https://data.oceannetworks.ca/api/scalardata/location?' + q, { headers: { 'User-Agent': 'glow-forecast (oceanglow.net)' } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   // ONC writes missing values as bare NaN, which isn't valid JSON.
   const j = JSON.parse((await res.text()).replace(/-?\b(NaN|nan|Infinity)\b/g, 'null'));

@@ -7,7 +7,7 @@ import { screen } from './screen.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 
-const ORIGINS = ['https://fiercewaters.com', 'https://www.fiercewaters.com'];
+const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
 const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
 const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
