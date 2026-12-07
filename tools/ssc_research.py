@@ -43,9 +43,9 @@ def get(url, timeout=600, tries=4, headers=None, method="GET"):
 
 
 # ---------- 1. dataset list ----------
-st, _, body = get(f"{ERD}/tabledap/allDatasets.csv?datasetID,title,dataStructure,minTime,maxTime,timeCoverageStart,timeCoverageEnd")
+st, _, body = get(f"{ERD}/tabledap/allDatasets.csv?datasetID,title,dataStructure,minTime,maxTime")
 open(f"{OUT}/ssc_all_datasets.csv", "wb").write(body)
-log("allDatasets", st, len(body))
+log("allDatasets", st, len(body), body[:200] if st != 200 else "")
 rows = list(csv.DictReader(io.StringIO(body.decode("utf-8", "replace"))))[1:] if st == 200 else []
 ids = {r["datasetID"]: r for r in rows}
 for r in rows:
