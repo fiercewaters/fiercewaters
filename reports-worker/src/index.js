@@ -6,6 +6,7 @@
 import { screen } from './screen.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
+import { refreshSsc } from './ssc.js';
 
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
@@ -19,9 +20,10 @@ const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
 const MAX_BODY = 2048;             // bytes
 
 export default {
-  // Hourly: pull live measurements from Ocean Networks Canada.
+  // Hourly: pull live measurements from Ocean Networks Canada and the SalishSeaCast model.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(refresh(env).then((r) => console.log('onc refresh', JSON.stringify(r))));
+    ctx.waitUntil(refreshSsc(env).then((r) => console.log('ssc refresh', JSON.stringify(r))));
   },
 
   async fetch(req, env) {
