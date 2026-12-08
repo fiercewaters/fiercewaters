@@ -38,7 +38,7 @@ jobs:
           node-version: 22
 
       - name: Test the spam rules
-        run: node test/screen.test.mjs
+        run: node test/screen.test.mjs && node test/ssc.test.mjs
 
       - name: Check setup
         run: |

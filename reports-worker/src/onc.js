@@ -44,8 +44,12 @@ export async function refresh(env) {
 }
 
 export async function latest(env) {
-  const { results } = await env.DB.prepare('SELECT series, t, v FROM obs WHERE t > ?1 ORDER BY t').bind(Date.now() - 5 * 864e5).all();
+  // Five days of everything, plus 22 days of the SalishSeaCast model series (the page looks back 5 to 20 days for diatoms).
+  const now = Date.now();
+  const { results } = await env.DB.prepare(
+    "SELECT series, t, v FROM obs WHERE t > ?1 OR (series LIKE 'ssc\\_%' ESCAPE '\\' AND t > ?2) ORDER BY t"
+  ).bind(now - 5 * 864e5, now - 22 * 864e5).all();
   const series = {};
-  for (const r of results) (series[r.series] ||= []).push([r.t, Math.round(r.v * 1000) / 1000]);
-  return { source: 'Ocean Networks Canada', series };
+  for (const r of results) (series[r.series] ||= []).push([r.t, Math.round(r.v * 1e4) / 1e4]);
+  return { source: 'Ocean Networks Canada; SalishSeaCast (UBC)', series };
 }
