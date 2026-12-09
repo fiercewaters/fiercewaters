@@ -1,0 +1,43 @@
+# One-off: backfill 21 days of SalishSeaCast diatoms (one value a day) into the report service's database.
+name: SalishSeaCast diatom backfill
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ssc-backfill.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: reports-worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch diatoms for the last 21 model days
+        run: |
+          curl -sSf --retry 2 --max-time 900 -o diat.csv "https://salishsea.eos.ubc.ca/erddap/griddap/ubcSSg3DBiologyFields1hV21-11.csv?diatoms%5B(last-504):24:(last)%5D%5B0%5D%5B337%5D%5B202%5D"
+          head -4 diat.csv; wc -l diat.csv
+      - name: Write SQL
+        run: |
+          node --input-type=module -e "
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { parseCsv } from './src/ssc.js';
+          const rows = parseCsv(readFileSync('diat.csv', 'utf8'), { diatoms: 'ssc_diat' });
+          if (!rows.length) throw new Error('no rows');
+          writeFileSync('backfill.sql', rows.map(([s, t, v]) => \`INSERT INTO obs (series, t, v) VALUES ('\${s}', \${t}, \${v}) ON CONFLICT (series, t) DO NOTHING;\`).join('\n') + '\n');
+          console.log(rows.length, 'rows', new Date(rows[0][1]).toISOString(), new Date(rows.at(-1)[1]).toISOString());
+          "
+      - name: Load into D1
+        run: npx --yes wrangler@4 d1 execute glow-reports --remote --file=backfill.sql
