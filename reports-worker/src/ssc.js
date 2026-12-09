@@ -51,7 +51,7 @@ export async function refreshSsc(env, now = Date.now()) {
     try {
       const have = await env.DB.prepare("SELECT COUNT(DISTINCT t / 86400000) AS n FROM obs WHERE series = 'ssc_diat' AND t > ?1").bind(now - 21 * 864e5).first();
       if (!have || have.n < 15) {
-        const rows = await getCsv('ubcSSg3DBiologyFields1hV21-11', { diatoms: 'ssc_diat' }, '(last-504):24:(last)');
+        const rows = await getCsv('ubcSSg3DBiologyFields1hV21-11', { diatoms: 'ssc_diat' }, 'last-504:24:last');
         await store(env, rows); out.backfill = rows.length;
       }
     } catch (err) { out.backfill = String(err.message || err); }

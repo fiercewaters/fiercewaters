@@ -1,4 +1,4 @@
-# One-off: backfill 21 days of SalishSeaCast diatoms (one value a day) into the report service's database.
+# One-off (re-run by hand if needed): backfill 21 days of SalishSeaCast diatoms (one value a day) into the report service's database.
 name: SalishSeaCast diatom backfill
 
 on:
@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Fetch diatoms for the last 21 model days
         run: |
-          curl -sSf --retry 2 --max-time 900 -o diat.csv "https://salishsea.eos.ubc.ca/erddap/griddap/ubcSSg3DBiologyFields1hV21-11.csv?diatoms%5B(last-504):24:(last)%5D%5B0%5D%5B337%5D%5B202%5D"
+          curl -sSf --retry 2 --max-time 900 -o diat.csv "https://salishsea.eos.ubc.ca/erddap/griddap/ubcSSg3DBiologyFields1hV21-11.csv?diatoms%5Blast-504:24:last%5D%5B0%5D%5B337%5D%5B202%5D"
           head -4 diat.csv; wc -l diat.csv
       - name: Write SQL
         run: |
