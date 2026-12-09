@@ -1,0 +1,38 @@
+# One-off check of one night's Brentwood Bay forecast inputs. Results go to the run log. Research branch only.
+name: Brentwood night check
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/night-check.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: |
+          f() { echo "=== $1"; curl -sS -g -m ${3:-120} -A "glow-forecast research" "$2" -o "$1" -w "HTTP %{http_code} %{time_total}s\n" || echo FAILED; }
+          R=https://glow-reports.fiercewaters.workers.dev
+          f reports.json "$R/reports?site=brentwood-bay&night=2026-12-08"; cat reports.json; echo
+          f obs.json "$R/obs"; python3 -c "
+          import json;d=json.load(open('obs.json'))
+          for k,v in (d.items() if isinstance(d,dict) else []):
+              if isinstance(v,list): print(k,len(v),v[:2],v[-3:])
+              else: print(k,str(v)[:300])"
+          f om.json "https://api.open-meteo.com/v1/forecast?latitude=48.574&longitude=-123.465&hourly=cloud_cover,wind_speed_10m,precipitation,shortwave_radiation&past_days=7&forecast_days=1&timezone=America%2FVancouver&wind_speed_unit=ms"
+          python3 -c "
+          import json,collections;d=json.load(open('om.json'))['hourly'];day=collections.defaultdict(lambda:[0,0,0,0,0])
+          for t,c,w,p,s in zip(d['time'],d['cloud_cover'],d['wind_speed_10m'],d['precipitation'],d['shortwave_radiation']):
+              x=day[t[:10]];x[0]+=c;x[1]+=w;x[2]+=p;x[3]+=s;x[4]+=1
+          for k,x in sorted(day.items()): print('DAY',k,'cloud%',round(x[0]/x[4]),'wind m/s',round(x[1]/x[4],1),'rain mm',round(x[2],1),'sun MJ/m2',round(x[3]*3600/1e6,1))
+          for t,c,w,p in zip(d['time'],d['cloud_cover'],d['wind_speed_10m'],d['precipitation']):
+              if t[:10]=='2026-12-08' and int(t[11:13])>=16: print('HOUR',t,c,w,p)"
+          E=https://salishsea.eos.ubc.ca/erddap/griddap
+          f ph.csv "$E/ubcSSg3DPhysicsFields1hV21-11.csv?temperature[(last-71):6:(last)][0][337][202],salinity[(last-71):6:(last)][0][337][202]" 300; cat ph.csv
+          f bi.csv "$E/ubcSSg3DBiologyFields1hV21-11.csv?diatoms[(last-71):6:(last)][0][337][202],flagellates[(last-71):6:(last)][0][337][202]" 300; cat bi.csv
+          f hilo.json "https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/5cebf1df3d0f4a073c4bbd2d/data?time-series-code=wlp-hilo&from=2026-11-15T00:00:00Z&to=2026-12-10T00:00:00Z"
+          python3 -c "
+          import json;d=json.load(open('hilo.json'));print('TIDES',len(d))
+          for r in d: print('HL',r['eventDate'],r['value'])" | head -120
