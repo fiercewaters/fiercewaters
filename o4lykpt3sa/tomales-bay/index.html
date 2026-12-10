@@ -261,11 +261,11 @@ function loadWx(w){
   const m=new Map();let last=0;
   for(const row of w.rows){
     if(!Array.isArray(row))continue;
-    const t=Date.parse(row[0]),c=num(row[1]),wd=num(row[2]),p1=num(row[3]),p6=num(row[4]);
+    const t=Date.parse(row[0]),c=num(row[1]),wd=num(row[2]),p1=num(row[3]),p6=num(row[4]),d=num(row[5]);
     if(!isFinite(t))continue;
-    if(p1!=null){m.set(t,{c,w:wd,r:p1});last=Math.max(last,t+36e5)}
-    else if(p6!=null){for(let k=0;k<6;k++)if(!m.has(t+k*36e5))m.set(t+k*36e5,{c,w:wd,r:p6/6});last=Math.max(last,t+6*36e5)}
-    else if(!m.has(t)){m.set(t,{c,w:wd,r:null});last=Math.max(last,t+36e5)}
+    if(p1!=null){m.set(t,{c,w:wd,r:p1,d});last=Math.max(last,t+36e5)}
+    else if(p6!=null){for(let k=0;k<6;k++)if(!m.has(t+k*36e5))m.set(t+k*36e5,{c,w:wd,r:p6/6,d});last=Math.max(last,t+6*36e5)}
+    else if(!m.has(t)){m.set(t,{c,w:wd,r:null,d});last=Math.max(last,t+36e5)}
   }
   HOURS=m;WXT=Date.parse(w.fetched)||0;WXSRC=String(w.source||'the forecast');WXEND=last;return true}
 try{loadWx(JSON.parse($('wx').textContent))}catch(err){}
@@ -347,9 +347,14 @@ function conditions(ds,n){
   const idx=leapIdx(ds),v0=n.dusk,v1=n.dusk+4*36e5;
   const r0=sunRatio(ds),rs=[r0,sunRatio(addDays(ds,-1)),sunRatio(addDays(ds,-2))].filter(x=>x!=null);
   const R=r0==null?null:0.5*r0+0.5*mean(rs);
-  const cH=FP('calm').hours||72,wl=[];let wMeas=0;
-  for(let t=Math.ceil((v0-cH*36e5)/36e5)*36e5;t<v0;t+=36e5){const m=OBS.wind.get(t),h=hr(t);if(m!=null){wl.push(m);wMeas++}else if(h&&h.w!=null)wl.push(h.w)}
-  const U72=wl.length>=cH/3?mean(wl):null;
+  const cH=FP('calm').hours||72,DW=FP('calm').dirW,wl=[],raw=[],sec=new Array(8).fill(0);let wMeas=0;
+  // Optional direction weights (8 sectors from north, clockwise): wind from a sheltered direction counts for less.
+  // Measured hours use the forecast's direction for that hour; with no direction known, the wind counts in full.
+  const dirW=d=>{if(!DW||d==null)return 1;const x=((d%360)+360)%360/45,i=Math.floor(x)%8,f=x-Math.floor(x);return DW[i]*(1-f)+DW[(i+1)%8]*f};
+  for(let t=Math.ceil((v0-cH*36e5)/36e5)*36e5;t<v0;t+=36e5){const m=OBS.wind.get(t),h=hr(t),d=h?h.d:null,u=m!=null?m:h&&h.w!=null?h.w:null;
+    if(u==null)continue;if(m!=null)wMeas++;raw.push(u);wl.push(u*dirW(d));if(d!=null)sec[Math.round((((d%360)+360)%360)/45)%8]+=u}
+  const U72=wl.length>=cH/3?mean(wl):null,Uraw=U72!=null?mean(raw):null,top=sec.indexOf(Math.max(...sec)),topShare=sec[top]/(sec.reduce((a,b)=>a+b,0)||1);
+  const dirInfo=DW&&U72!=null&&Uraw>0?{raw:Uraw,top,topShare,topW:DW[top]}:null;
   const rH=FP('rain').hours||72,prior=span(v0-rH*36e5,v0),wet=prior.filter(h=>h.r!=null),R72=wet.length>=rH/3?wet.reduce((s,h)=>s+h.r,0)*rH/wet.length:null;
   const view=span(v0,v1).filter(h=>h.w!=null),Uv=view.length>=2?mean(view.map(h=>h.w)):null,Pv=view.length>=2?Math.max(...view.map(h=>h.r||0)):null;
   let stir=null;
@@ -368,13 +373,13 @@ function conditions(ds,n){
   const ctx={R,U72,R72,Uv,Pv,PT,PS,PC,stir,DM:dm&&dm.v},sc={};let C=0;
   for(const f of SITE.factors){sc[f.k]=FX[f.k].s(ctx,f.p||{});C+=f.w/100*sc[f.k]}
   const rng=v=>CLIM?[CLIM[v].p10[idx],CLIM[v].p50[idx],CLIM[v].p90[idx]]:null;
-  return{C,mult:clamp(1+0.8*(C-C_TYP),0.6,1.4),s:sc,R,U72,wMeas,R72,Uv,Pv,stir,partial:wet.length<rH,T:rng('temp_c'),Ch:rng('chl'),ferry,tEst,mT,mS,dm,DM:dm&&dm.v}}
+  return{C,mult:clamp(1+0.8*(C-C_TYP),0.6,1.4),s:sc,R,U72,wMeas,R72,Uv,Pv,stir,partial:wet.length<rH,T:rng('temp_c'),Ch:rng('chl'),ferry,tEst,mT,mS,dm,DM:dm&&dm.v,dirInfo}}
 const REFS=Object.fromEntries(SITE.factors.map(f=>[f.label,f.refs||[]])),REFNOTE=Object.fromEntries(SITE.factors.map(f=>[f.label,f.refNote]));
 const refHtml=k=>{const r=REFS[k]||[];return r.length?`<span class="refs">${r.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">Source: ${esc(n)}</a>`).join(' · ')}</span>`:`<span class="refs" style="color:var(--mut)">${esc(REFNOTE[k]||'No direct study yet, so it carries little weight')}</span>`};
 function partsOf(c){const f=x=>x.toFixed(1),T=c.T,Ch=c.Ch,WN=SITE.water,FN=SITE.obsFerry||'the ferry',cmp=(P,hi,lo)=>P>=.7?`${hi} than usual`:P<=.3?`${lo} than usual`:'close to usual';
   const TX={
   sun:()=>({src:c.R!=null?'Forecast':'Assumed average',t:c.R!=null?`About ${Math.round(c.R*100)}% of clear-sky sunshine over the last few days, judged from forecast cloud cover`:'No forecast for these days, so treated as average'}),
-  calm:p=>{const H=p.hours||72;return{src:c.U72==null?'Assumed average':c.wMeas>=H*5/6?'Measured':c.wMeas>0?'Measured + forecast':'Forecast',t:c.U72!=null?`Wind averaged ${f(c.U72)} m/s over the ${days(H)} before dark${c.wMeas?`, ${c.wMeas>=H*5/6?'measured':`${c.wMeas} of ${H} hours measured`} on ${SITE.obsWind||'a nearby sensor'}`:''}${p.sal?(c.mS?`; model surface water ${cmp(c.mS.P,'saltier','fresher')} for the date (SalishSeaCast, UBC)`:'; surface salinity assumed normal'):''}`:`Not enough wind forecast for the ${days(H)} before, so treated as average`}},
+  calm:p=>{const H=p.hours||72;return{src:c.U72==null?'Assumed average':c.wMeas>=H*5/6?'Measured':c.wMeas>0?'Measured + forecast':'Forecast',t:c.U72!=null?(c.dirInfo&&c.U72<c.dirInfo.raw*.9?`Wind averaged ${f(c.dirInfo.raw)} m/s over the ${days(H)} before dark, counted as ${f(c.U72)} m/s for direction${c.dirInfo.topShare>=.4&&c.dirInfo.topW<=.6?` (mostly ${['north','northeast','east','southeast','south','southwest','west','northwest'][c.dirInfo.top]} wind, which the bay is sheltered from)`:''}`:`Wind averaged ${f(c.U72)} m/s over the ${days(H)} before dark`)+`${c.wMeas?`, ${c.wMeas>=H*5/6?'measured':`${c.wMeas} of ${H} hours measured`} on ${SITE.obsWind||'a nearby sensor'}`:''}${p.sal?(c.mS?`; model surface water ${cmp(c.mS.P,'saltier','fresher')} for the date (SalishSeaCast, UBC)`:'; surface salinity assumed normal'):''}`:`Not enough wind forecast for the ${days(H)} before, so treated as average`}},
   temp:()=>c.mT?{src:'Model, Salish Sea',t:`Model: ${cmp(c.mT.P,'warmer','cooler')} for the date (SalishSeaCast, UBC), updated ${ago(c.mT.t)}. It counts for half, since the model only roughly tracks ${WN}`+(T?`. Measured normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}:({src:c.tEst?'Estimated from ferry':CLIM?'Normal for date':'Not connected',t:c.tEst?`Estimated about ${f(c.tEst.v)} °C. ${FN.replace(/^./,x=>x.toUpperCase())} reads ${f(c.tEst.fv)} °C, ${c.tEst.an>=0?f(c.tEst.an)+' °C above':f(-c.tEst.an)+' °C below'} its normal for the date, and half of that is applied to ${WN}'s normal of ${T?f(T[1]):'?'} °C (range ${T?f(T[0])+' to '+f(T[2]):'unknown'} °C). A rough guess, since nothing measures ${WN} itself yet`:(T?`No live reading inside ${WN} yet. Normal for this date is ${f(T[0])} to ${f(T[2])} °C, median ${f(T[1])} °C`:`No live water temperature for ${WN} is connected yet, so it counts as normal for the date`)+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}),
   diatom:()=>c.DM!=null?{src:'Model, Salish Sea',t:`Model diatoms 5 to 20 days before peaked ${c.DM>=.7?'well above usual':c.DM>=.6?'around or a little above usual':'below usual'} for the time of year (SalishSeaCast, UBC, ${c.dm.n} days of model data)`}:{src:'Not connected',t:c.dm?`Model diatom history is still building up (${c.dm.n} of the 10 days needed), so neutral`:`No live chlorophyll inside ${WN} yet, so neutral`},
   view:()=>({src:c.Uv!=null?'Forecast':'Assumed average',t:c.Uv!=null?`Wind ${f(c.Uv)} m/s and rain up to ${f(c.Pv)} mm an hour in the first 4 hours of darkness`:'No forecast for this night, so treated as average'}),
@@ -611,9 +616,9 @@ $('send').addEventListener('click',async()=>{
 render();
 
 /* ---- newer weather file beside the page, when one has been published ---- */
-if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&hourly=cloud_cover,wind_speed_10m,precipitation&wind_speed_unit=ms&timezone=GMT&past_days=${SITE.wxPastDays||1}&forecast_days=8`,{cache:'no-store'})
+if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&hourly=cloud_cover,wind_speed_10m,precipitation,wind_direction_10m&wind_speed_unit=ms&timezone=GMT&past_days=${SITE.wxPastDays||1}&forecast_days=8`,{cache:'no-store'})
   .then(r=>r.ok?r.json():null).then(j=>{const h=j&&j.hourly;
-    const rows=h&&Array.isArray(h.time)?h.time.map((t,i)=>[t+'Z',(h.cloud_cover||[])[i],(h.wind_speed_10m||[])[i],(h.precipitation||[])[i],null]).filter(r=>r[1]!=null||r[2]!=null||r[3]!=null):[];
+    const rows=h&&Array.isArray(h.time)?h.time.map((t,i)=>[t+'Z',(h.cloud_cover||[])[i],(h.wind_speed_10m||[])[i],(h.precipitation||[])[i],null,(h.wind_direction_10m||[])[i]]).filter(r=>r[1]!=null||r[2]!=null||r[3]!=null):[];
     liveState=rows.length>=24&&loadWx({source:'Open-Meteo',fetched:new Date().toISOString(),rows})?'ok':'failed';render()})
   .catch(()=>{liveState='failed';render()});
 if(location.protocol!=='file:')fetch('conditions.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Date.parse(j.fetched)>WXT&&loadWx(j))render()}).catch(()=>{});
