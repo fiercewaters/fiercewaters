@@ -138,6 +138,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
     <div>
       <p class="verdict" id="verdict">Working out tonight's odds…</p>
       <p class="sub" id="why"></p>
+      <p class="sub" id="recent"></p>
       <div class="facts" id="facts"></div>
       <p class="disc"><a href="#disclaimer">Disclaimer</a></p>
     </div>
@@ -406,7 +407,7 @@ function gauge(el,p,opt={}){
   const ticks=[0,.2,.4,.6,.8,1].map(t=>{const[a,b]=pt(t,r-30),[c,d]=pt(t,r-22);return`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#8798ab" stroke-width="3.5" stroke-linecap="round"/>`}).join('');
   const needle=off?'':`<g class="needle" style="transform:rotate(0deg)"><path d="M100 95.5 L${100-r+16} 100 L100 104.5Z" fill="#eef3f8"/></g>`;
   el.innerHTML=`<svg viewBox="0 0 200 118" role="img" aria-label="${esc(opt.label||'')} ${off?'unavailable':Math.round(p*100)+' percent'}">${segs}${ticks}${needle}<circle cx="100" cy="100" r="9.5" fill="var(--card)" stroke="#eef3f8" stroke-width="4.5"/></svg>`+
-    (opt.off?`<div style="text-align:center"><span class="soon">Coming soon</span></div>`:p==null?`<div class="pct" style="color:var(--mut)">–</div>`:`<div class="pct num" style="color:${zone(p)}">${Math.round(p*100)}%</div>`);
+    (opt.off?`<div style="text-align:center"><span class="soon">Coming soon</span></div>`:opt.text?`<div class="pct" style="color:${zone(p)};font-size:24px;line-height:1.5">${esc(opt.text)}</div>`:p==null?`<div class="pct" style="color:var(--mut)">–</div>`:`<div class="pct num" style="color:${zone(p)}">${Math.round(p*100)}%</div>`);
   const n=el.querySelector('.needle');if(n&&p!=null)requestAnimationFrame(()=>requestAnimationFrame(()=>{n.style.transform=`rotate(${(p*180).toFixed(1)}deg)`}));
 }
 
@@ -428,10 +429,24 @@ function weigh(reps,modelP,ctx){
     if(sv==='plausible'){w*=1.2;why.push('description checks out')}else if(sv==='implausible'){w*=.3;why.push('description doesn\'t add up')}else if(sv==='abusive'){w=0;why.push('description flagged, not counted')}
     return{...r,w:clamp(w,0,1.2),why}})}
 function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,r)=>s+r.w*r.score,0)/W/5,W}:{p:null,W:0}}
+/* ---- recent sightings: glow seen one night makes the next few nights likelier ----
+   A night's reports give seen (1) or nothing seen (0). Later nights blend toward that:
+   p = w*obs + (1-w)*model, with w = w0 on the next night, halving every `half` days, ignored after `days` days. */
+const PERSIST={w0:.7,half:1.5,days:5,...(SITE.persist||{})};
+function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d);
+  const rs=weigh(reps,M.model,{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
+  const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
+  return{d,seen:Ws>=W/2,best,n:rs.length}}
+function obsFor(d){const nk=nightKey();return nightObs(d,d===nk&&!state.demo&&state.live.length?state.live.filter(r=>r.night===d):d===nk&&state.demo?state.demo:state.past[d])}
+const dayGap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+function persistFor(d,model){const nk=nightKey();
+  for(let g=1;g<=PERSIST.days;g++){const o=addDays(d,-g);if(o>nk)continue;const ob=obsFor(o);
+    if(ob){const w=PERSIST.w0*Math.pow(.5,(g-1)/PERSIST.half);return{p:w*(ob.seen?1:0)+(1-w)*model,w,gap:g,ob}}}
+  return null}
 
 /* ---- state ---- */
 const today=lp(Date.now()).date;
-let state={day:today,live:[],demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
+let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
 $('day').value=today;
 {const qd=new URLSearchParams(location.search).get('date');if(qd&&/^\d{4}-\d{2}-\d{2}$/.test(qd)&&isFinite(Date.parse(qd))){state.day=qd;$('day').value=qd}}
 $('scores').innerHTML=LABELS.map((l,i)=>`<button type="button" data-s="${i}" aria-pressed="false"><span class="num">${i}</span><small>${l}</small></button>`).join('');
@@ -456,16 +471,20 @@ function render(){
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
   const rs=weigh(pool,TN.model,{today,sunset:TN.n.sunset});
   const ix=index(rs),showRep=day===nk||day===today;
-  let overall=M.model;
-  if(showRep&&ix.p!=null){const k=ix.W/(ix.W+2);overall=(1-k)*M.model+k*ix.p}
-  gauge($('gAll'),overall,{label:'Tonight overall'});
+  const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.seen);
+  let overall=base;
+  if(showRep&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
+  if(seenNow)overall=1;
+  gauge($('gAll'),overall,{label:'Tonight overall',text:seenNow?'Seen tonight':null});
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
-  $('verdict').textContent=`${dayName}: `+(overall>=.6?'good odds of glow':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a long shot':'glow is unlikely');
+  $('verdict').textContent=seenNow?`${dayName}: glow has been seen`:`${dayName}: `+(overall>=.6?'good odds of glow':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a long shot':'glow is unlikely');
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
-  $('why').textContent=`${s.month} is ${ph}, and the moon is ${Math.round(n.ill.frac*100)}% lit.${cw}`+(ix.p!=null&&showRep?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'');
+  $('why').textContent=`${s.month} is ${ph}, and the moon is ${Math.round(n.ill.frac*100)}% lit.${cw}`+(ix.p!=null&&showRep&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
+  {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);if(ob)rec.push(`${g===0?'tonight':g===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
+   $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
   const facts=[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
   if(n.cloud!=null)facts.push(['Cloud after dark',`${Math.round(n.cloud*100)}%`]);
   const tl=tideTimes(day);if(tl){const w=tl.filter(x=>x.t>=n.sunset-2*36e5&&x.t<=n.sunset+9*36e5);if(w.length)facts.push(['Tides',w.map(x=>`${x.hi?'high':'low'} ${fmtT(x.t)} (${x.v.toFixed(1)} m)`).join(', ')])}
@@ -504,7 +523,8 @@ const DT=ds=>new Date(ds+'T12:00Z'),P100=p=>Math.round(p*100)+'%',f1=x=>x.toFixe
 const wxWord=r=>r.c>1.05?'better than typical weather':r.c<.95?'worse than typical weather':'typical weather';
 function olRows(){const nk=nightKey();
   return Array.from({length:365},(_,k)=>{const d=addDays(nk,k),M=modelFor(d);
-    return{d,k,p:M.model,s:M.s.pct,since:M.s.since,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
+    const per=persistFor(d,M.model);
+    return{d,k,p:per?per.p:M.model,s:M.s.pct,since:M.s.since,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
 const nightName=r=>r.k===0?'Tonight':ldf.format(DT(r.d));
 const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)} chance of glow<br><span class="tm">Season ${P100(r.s)}, darkness ${P100(r.dk)} (moon ${P100(r.moon)} lit${r.cloud!=null?`, ${P100(r.cloud)} cloud`:''}), ${r.wx?wxWord(r):'typical weather assumed'}${r.since!=null?`, day ${r.since} after a big tide`:''}</span>`;
 function showTip(box,html,x,y){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';t.setAttribute('aria-hidden','true');box.appendChild(t)}
@@ -627,10 +647,13 @@ if(location.protocol!=='file:')fetch('conditions.json',{cache:'no-store'}).then(
 function clientId(){let id=null;try{id=localStorage.getItem('glowClient')}catch(err){}
   if(!id||!/^[A-Za-z0-9-]{16,64}$/.test(id)){id=(crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''));try{localStorage.setItem('glowClient',id)}catch(err){}}
   return id}
+const cleanReps=a=>(Array.isArray(a)?a:[]).filter(h=>h&&Number.isInteger(h.score)&&h.score>=0&&h.score<=5)
+  .map(h=>({night:String(h.night),score:h.score,where:String(h.where),at:+h.at||0,text:String(h.text||''),hasText:!!h.hasText,screen:h.screen&&typeof h.screen==='object'?{verdict:String(h.screen.verdict)}:null}));
+async function loadPast(){const nk=nightKey(),ds=Array.from({length:PERSIST.days+1},(_,i)=>addDays(nk,-i));
+  await Promise.all(ds.map(async d=>{try{const r=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${d}`);if(r.ok)state.past[d]=cleanReps((await r.json()).reports)}catch(err){}}));render()}
 async function loadReports(){
   try{const res=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${nightKey()}`,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const j=await res.json();
-    state.live=(Array.isArray(j.reports)?j.reports:[]).filter(h=>h&&Number.isInteger(h.score)&&h.score>=0&&h.score<=5)
-      .map(h=>({night:String(h.night),score:h.score,where:String(h.where),at:+h.at||0,text:String(h.text||''),hasText:!!h.hasText,screen:h.screen&&typeof h.screen==='object'?{verdict:String(h.screen.verdict)}:null}));
+    state.live=cleanReps(j.reports);
     render()}catch(err){if(!state.live.length)$('status').textContent='Could not load reports.'}}
 async function loadObs(){
   try{const res=await fetch(`${REPORTS_API}/obs`,{cache:'no-store'});if(!res.ok)return;const j=await res.json(),S=j&&j.series||{};
@@ -660,9 +683,9 @@ async function sendApi(){
   }catch(err){$('status').textContent='Could not save your report. Try again in a moment.'}
   try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
   setPick()}
-if(REPORTS_API&&PAGE==='outlook'){if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}}
+if(REPORTS_API&&PAGE==='outlook'){loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}}
 else if(REPORTS_API){
-  state.api=REPORTS_API;state.uid=clientId();setPick();loadReports();
+  state.api=REPORTS_API;state.uid=clientId();setPick();loadReports();loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);
   if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}
   setInterval(()=>{if(!document.hidden)loadReports()},90e3);
   if(TURNSTILE_KEY){window.onGlowTs=()=>{try{state.ts=turnstile.render('#ts',{sitekey:TURNSTILE_KEY,theme:'dark',appearance:'interaction-only',action:'report'})}catch(err){}};
