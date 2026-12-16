@@ -456,6 +456,11 @@ $('sparks').innerHTML=Array.from({length:38},(_,i)=>{const x=(i*97.3)%1200,y=20+
 // Tide times for planning only (they don't change the odds): NOAA predictions, fetched live for the chosen day and the next.
 const TIDES={};
 function tideTimes(day){
+  // Sites with a fitted tide model (and its mean level above chart datum) work out highs and lows on the page.
+  if(!SITE.tideStation&&TIDE&&SITE.tideZ0!=null){if(!(day in TIDES)){const t0=Date.parse(day+'T12:00Z')-12*36e5,st=6e4*6,out=[];
+      let a=tideAt(t0-st),b=tideAt(t0);for(let t=t0;t<t0+48*36e5;t+=st){const c=tideAt(t+st);
+        if((b>a&&b>=c)||(b<a&&b<=c)){let best=t,bv=b;for(let u=t-st;u<=t+st;u+=6e4){const v=tideAt(u);if(b>a?v>bv:v<bv){bv=v;best=u}}out.push({t:best,v:SITE.tideZ0+bv,hi:b>a})}
+        a=b;b=c}TIDES[day]=out}return TIDES[day]}
   if(!SITE.tideStation||location.protocol==='file:')return null;
   if(!(day in TIDES)){
     TIDES[day]=null;
