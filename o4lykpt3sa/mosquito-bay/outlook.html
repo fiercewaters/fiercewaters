@@ -245,6 +245,8 @@ function moonIll(t){const d=toDays(t),s=sunC(d),m=moonC(d),sd=149598000;
 const pf=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function lp(t){const o={};for(const p of pf.formatToParts(new Date(t)))o[p.type]=p.value;return{date:`${o.year}-${o.month}-${o.day}`,h:+o.hour,mi:+o.minute}}
 const tf=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+const VH=SITE.viewHours||null,vhOff=h=>((h-12+24)%24)*36e5; // see night()
+const BEFORE=VH?'before the viewing hours':'before dark';
 const fmtT=t=>tf.format(new Date(t)).replace(/\s/g,' ');
 const wf=new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const fmtW=t=>wf.format(new Date(t)).replace(/\s/g,' ');
@@ -324,17 +326,21 @@ function season(dateStr){
   const lag=!TL?1:since>=TL.win[0]&&since<=TL.win[1]?1+TL.boost*str:(since>=TL.near[0]&&since<TL.near[1])?1+TL.nearBoost*str:TL.off;
   const ln=LUNAR?lunarNight(dateStr):null,lf=ln?(LUNAR.nights[ln.n]??LUNAR.off??0):1;
   return{pct:clamp(base*lag*lf),base,since,lag,bt,month:MONTHS[m-1],ln,lf}}
+// Optional viewing hours (profile "viewHours": {"from": 0, "to": 3}, local clock hours; hours before noon are after midnight).
+// The night keeps the evening's date. Without it, darkness is scored from nautical dusk to 2 AM and the view factor uses the first 4 hours of darkness.
 function night(dateStr){
   const start=localNoon(dateStr)-36e5,step=6e5,pts=[]; // from 11 AM local
-  for(let k=0;k<17*6;k++){const t=start+k*step;pts.push({t,s:sunAlt(t),m:moonAlt(t)})}
+  for(let k=0;k<(VH?22:17)*6;k++){const t=start+k*step;pts.push({t,s:sunAlt(t),m:moonAlt(t)})}
   const sunset=pts.find(p=>p.s<-0.833),dusk=pts.find(p=>p.s<-12);
-  const end=pts.find(p=>p.t>sunset.t&&lp(p.t).h===2)||pts[pts.length-1];
-  const ill=moonIll(dusk.t),win=pts.filter(p=>LWIN?p.t>=sunset.t+LWIN.from*6e4&&p.t<=sunset.t+LWIN.to*6e4:p.t>=dusk.t&&p.t<=end.t),clouds=[];
+  const vs=VH?localNoon(dateStr)+vhOff(VH.from):null,ve=VH?localNoon(dateStr)+vhOff(VH.to):null;
+  const end=VH?(pts.find(p=>p.t>=ve)||pts[pts.length-1]):pts.find(p=>p.t>sunset.t&&lp(p.t).h===2)||pts[pts.length-1];
+  const ill=moonIll(dusk.t),win=pts.filter(p=>VH?p.t>=vs&&p.t<=ve:LWIN?p.t>=sunset.t+LWIN.from*6e4&&p.t<=sunset.t+LWIN.to*6e4:p.t>=dusk.t&&p.t<=end.t),clouds=[];
   for(const p of win){const h=hr(p.t),cf=h&&h.c!=null?h.c/100:null;if(cf!=null)clouds.push(cf);
     const moon=p.m>0?ill.frac*(0.5+0.5*sin(p.m*rad))*(cf==null?1:1-0.8*cf):0,tw=LWIN?0:p.s>-18?(p.s+18)/6*0.3:0;p.dark=clamp(1-0.9*moon-tw)}
   let best=null,cur=null;for(const p of win){if(p.dark>=0.8){cur=cur||{a:p.t};cur.b=p.t;if(!best||cur.b-cur.a>best.b-best.a)best={...cur}}else cur=null}
   let rise=null,set=null;for(let i=1;i<pts.length;i++){if(pts[i-1].m<=0&&pts[i].m>0&&!rise)rise=pts[i].t;if(pts[i-1].m>0&&pts[i].m<=0&&!set)set=pts[i].t}
-  return{pct:mean(win.map(p=>p.dark)),show:LWIN?sunset.t+LWIN.show*6e4:null,moonAtShow:LWIN?moonAlt(sunset.t+LWIN.show*6e4)>0:null,sunset:sunset.t,dusk:dusk.t,end:end.t,ill,best,rise,set,moonUpAtDusk:dusk.m>0,cloud:clouds.length>=win.length/2?mean(clouds):null}}
+  return{pct:mean(win.map(p=>p.dark)),show:LWIN?sunset.t+LWIN.show*6e4:null,moonAtShow:LWIN?moonAlt(sunset.t+LWIN.show*6e4)>0:null,sunset:sunset.t,dusk:dusk.t,end:end.t,ill,best,rise,set,moonUpAtDusk:dusk.m>0,v0:VH?vs:dusk.t,v1:VH?ve:dusk.t+4*36e5,
+    vMoon:VH?{up:win.length&&win[0].m>0,rise:(win.find((p,i)=>i&&win[i-1].m<=0&&p.m>0)||{}).t,set:(win.find((p,i)=>i&&win[i-1].m>0&&p.m<=0)||{}).t}:null,cloud:clouds.length>=win.length/2?mean(clouds):null}}
 
 /* ---- conditions model (weights from the research doc) ---- */
 function daylight(ds){const t0=localNoon(ds)-12*36e5;let rise=null;
@@ -369,7 +375,7 @@ function diatomMax(ds){if(!MODEL||!OBS.sscDiat.length)return null;const by={};
   return{v:ps.length>=10?Math.max(...ps):null,n:ps.length}}
 const FERRY_GAIN=SITE.ferryGain??0.5; // share of the ferry's departure from normal applied to the inlet; untested guess until local measurements can calibrate it
 function conditions(ds,n){
-  const idx=leapIdx(ds),v0=n.dusk,v1=n.dusk+4*36e5;
+  const idx=leapIdx(ds),v0=n.v0,v1=n.v1;
   const r0=sunRatio(ds),rs=[r0,sunRatio(addDays(ds,-1)),sunRatio(addDays(ds,-2))].filter(x=>x!=null);
   const R=r0==null?null:0.5*r0+0.5*mean(rs);
   const cH=FP('calm').hours||72,DW=FP('calm').dirW,wl=[],raw=[],sec=new Array(8).fill(0);let wMeas=0;
@@ -405,11 +411,11 @@ const refHtml=k=>{const r=REFS[k]||[];return r.length?`<span class="refs">${r.ma
 function partsOf(c){const f=x=>x.toFixed(1),T=c.T,Ch=c.Ch,WN=SITE.water,FN=SITE.obsFerry||'the ferry',cmp=(P,hi,lo)=>P>=.7?`${hi} than usual`:P<=.3?`${lo} than usual`:'close to usual';
   const TX={
   sun:()=>({src:c.R!=null?'Forecast':'Assumed average',t:c.R!=null?`About ${Math.round(c.R*100)}% of clear-sky sunshine over the last few days, judged from forecast cloud cover`:'No forecast for these days, so treated as average'}),
-  calm:p=>{const H=p.hours||72;return{src:c.U72==null?'Assumed average':c.wMeas>=H*5/6?'Measured':c.wMeas>0?'Measured + forecast':'Forecast',t:c.U72!=null?(c.dirInfo&&c.U72<c.dirInfo.raw*.9?`Wind averaged ${f(c.dirInfo.raw)} m/s over the ${days(H)} before dark, counted as ${f(c.U72)} m/s for direction${c.dirInfo.topShare>=.4&&c.dirInfo.topW<=.6?` (mostly ${['north','northeast','east','southeast','south','southwest','west','northwest'][c.dirInfo.top]} wind, which the bay is sheltered from)`:''}`:`Wind averaged ${f(c.U72)} m/s over the ${days(H)} before dark`)+`${c.wMeas?`, ${c.wMeas>=H*5/6?'measured':`${c.wMeas} of ${H} hours measured`} on ${SITE.obsWind||'a nearby sensor'}`:''}${p.sal?(c.mS?`; model surface water ${cmp(c.mS.P,'saltier','fresher')} for the date (SalishSeaCast, UBC)`:'; surface salinity assumed normal'):''}`:`Not enough wind forecast for the ${days(H)} before, so treated as average`}},
+  calm:p=>{const H=p.hours||72;return{src:c.U72==null?'Assumed average':c.wMeas>=H*5/6?'Measured':c.wMeas>0?'Measured + forecast':'Forecast',t:c.U72!=null?(c.dirInfo&&c.U72<c.dirInfo.raw*.9?`Wind averaged ${f(c.dirInfo.raw)} m/s over the ${days(H)} ${BEFORE}, counted as ${f(c.U72)} m/s for direction${c.dirInfo.topShare>=.4&&c.dirInfo.topW<=.6?` (mostly ${['north','northeast','east','southeast','south','southwest','west','northwest'][c.dirInfo.top]} wind, which the bay is sheltered from)`:''}`:`Wind averaged ${f(c.U72)} m/s over the ${days(H)} ${BEFORE}`)+`${c.wMeas?`, ${c.wMeas>=H*5/6?'measured':`${c.wMeas} of ${H} hours measured`} on ${SITE.obsWind||'a nearby sensor'}`:''}${p.sal?(c.mS?`; model surface water ${cmp(c.mS.P,'saltier','fresher')} for the date (SalishSeaCast, UBC)`:'; surface salinity assumed normal'):''}`:`Not enough wind forecast for the ${days(H)} before, so treated as average`}},
   temp:()=>c.wA?{src:'Estimated from air',t:`Estimated about ${f(c.wA.v)} °C from the last few days of air temperature (no live sensor in ${WN})`+(T?`. Normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')}:c.mT?{src:'Model, Salish Sea',t:`Model: ${cmp(c.mT.P,'warmer','cooler')} for the date (SalishSeaCast, UBC), updated ${ago(c.mT.t)}. It counts for half, since the model only roughly tracks ${WN}`+(T?`. Measured normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}:({src:c.tEst?'Estimated from ferry':CLIM?'Normal for date':'Not connected',t:c.tEst?`Estimated about ${f(c.tEst.v)} °C. ${FN.replace(/^./,x=>x.toUpperCase())} reads ${f(c.tEst.fv)} °C, ${c.tEst.an>=0?f(c.tEst.an)+' °C above':f(-c.tEst.an)+' °C below'} its normal for the date, and half of that is applied to ${WN}'s normal of ${T?f(T[1]):'?'} °C (range ${T?f(T[0])+' to '+f(T[2]):'unknown'} °C). A rough guess, since nothing measures ${WN} itself yet`:(T?`No live reading inside ${WN} yet. Normal for this date is ${f(T[0])} to ${f(T[2])} °C, median ${f(T[1])} °C`:`No live water temperature for ${WN} is connected yet, so it counts as normal for the date`)+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}),
   diatom:()=>c.DM!=null?{src:'Model, Salish Sea',t:`Model diatoms 5 to 20 days before peaked ${c.DM>=.7?'well above usual':c.DM>=.6?'around or a little above usual':'below usual'} for the time of year (SalishSeaCast, UBC, ${c.dm.n} days of model data)`}:{src:'Not connected',t:c.dm?`Model diatom history is still building up (${c.dm.n} of the 10 days needed), so neutral`:`No live chlorophyll inside ${WN} yet, so neutral`},
-  view:()=>({src:c.Uv!=null?'Forecast':'Assumed average',t:c.Uv!=null?`Wind ${f(c.Uv)} m/s and rain up to ${f(c.Pv)} mm an hour in the first 4 hours of darkness`:'No forecast for this night, so treated as average'}),
-  rain:p=>({src:c.R72!=null?'Forecast':'Assumed average',t:c.R72!=null?`About ${Math.round(c.R72)} mm in the ${days(p.hours||72)} before dark${c.partial?', partly estimated':''}`:'Not enough forecast history yet, so treated as average'}),
+  view:()=>({src:c.Uv!=null?'Forecast':'Assumed average',t:c.Uv!=null?`Wind ${f(c.Uv)} m/s and rain up to ${f(c.Pv)} mm an hour ${VH?'during the viewing hours':'in the first 4 hours of darkness'}`:'No forecast for this night, so treated as average'}),
+  rain:p=>({src:c.R72!=null?'Forecast':'Assumed average',t:c.R72!=null?`About ${Math.round(c.R72)} mm in the ${days(p.hours||72)} ${BEFORE}${c.partial?', partly estimated':''}`:'Not enough forecast history yet, so treated as average'}),
   chl:()=>({src:c.ferry?'Ferry, regional':CLIM?'Normal for date':'Not connected',t:c.ferry?`${FN.replace(/^./,x=>x.toUpperCase())} measured ${f(c.ferry.v)} µg/L at 3 m ${ago(c.ferry.t)}, outside ${WN}. ${WN.replace(/^./,x=>x.toUpperCase())}'s normal for this date is ${Ch?`${f(Ch[0])} to ${f(Ch[2])}`:'unknown'} µg/L`:Ch?`No live reading yet. Normal for this date is ${f(Ch[0])} to ${f(Ch[2])} µg/L`:`No live chlorophyll for ${WN} is connected yet, so it counts as normal`}),
   stir:p=>({src:c.stir?'Forecast':'Assumed average',t:c.stir?`The windiest day 2 to 7 days before averaged ${f(c.stir.maxW)} m/s${c.stir.maxR!=null?` and the wettest had about ${Math.round(c.stir.maxR)} mm of rain`:''}; the last 2 days averaged ${f(c.stir.U48)} m/s`:'Not enough weather history yet, so treated as average'})};
   return SITE.factors.map(fd=>({k:fd.label,w:fd.w,s:c.s[fd.k],...TX[fd.k](fd.p||{})}))}
@@ -470,7 +476,7 @@ function persistFor(d,model){const nk=nightKey();
   return null}
 
 /* ---- state ---- */
-const today=lp(Date.now()).date;
+const today=VH&&lp(Date.now()).h<Math.min(12,VH.to+1)?nightKey():lp(Date.now()).date; // a site watched after midnight keeps showing last evening's night until its viewing hours end
 const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('embed');
 let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
 $('day').value=today;
@@ -519,14 +525,14 @@ function render(){
   $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&showRep&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);if(ob)rec.push(`${g===0?'tonight':g===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
    $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
-  const facts=n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
-  if(n.cloud!=null)facts.push(['Cloud after dark',`${Math.round(n.cloud*100)}%`]);
+  const facts=VH?[['Sunset',fmtT(n.sunset)],['Best hours',`${fmtT(n.v0)} to ${fmtT(n.v1)}${VH.from<12?` (early ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit throughout']]:n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
+  if(n.cloud!=null)facts.push([VH?'Cloud in those hours':'Cloud after dark',`${Math.round(n.cloud*100)}%`]);
   const tl=tideTimes(day);if(tl){const w=tl.filter(x=>x.t>=n.sunset-2*36e5&&x.t<=n.sunset+9*36e5);if(w.length)facts.push(['Tides',w.map(x=>`${x.hi?'high':'low'} ${fmtT(x.t)} (${x.v.toFixed(1)} m)`).join(', ')])}
   $('facts').innerHTML=facts.map(([a,b])=>`<span>${a} <b>${esc(b)}</b></span>`).join('');
   const TL=SITE.season.tide;
   $('tSea').textContent=TL?`${s.month}: ${ph}. ${s.bt?`Day ${s.since} after the last big tide (${s.bt.range.toFixed(1)} m range on ${sdf.format(DT(s.bt.date))})`:'No recent big tide found'}; blooms tend to follow ${TL.win[0]} to ${TL.win[1]} days later${s.since>=TL.win[0]&&s.since<=TL.win[1]?', so this is a likely window':''}.`:`${s.month}: ${ph}. ${s.ln?lTxt+' ':''}${SITE.season.note||''}`.trim();
-  const mtxt=n.moonUpAtDusk?(n.set&&n.set<n.end?`moon sets ${fmtT(n.set)}`:'moon up all evening'):(n.rise&&n.rise<n.end?`moon rises ${fmtT(n.rise)}`:'moon down until after 2 AM');
-  $('tDark').textContent=`Moon ${Math.round(n.ill.frac*100)}% lit, ${mtxt}.`+(n.cloud!=null?` Cloud about ${Math.round(n.cloud*100)}% after dark.`:' No cloud forecast for this night.');
+  const mtxt=VH?(n.vMoon.up?(n.vMoon.set?`moon sets ${fmtT(n.vMoon.set)}`:'moon up through the viewing hours'):(n.vMoon.rise?`moon rises ${fmtT(n.vMoon.rise)}`:'moon down through the viewing hours')):n.moonUpAtDusk?(n.set&&n.set<n.end?`moon sets ${fmtT(n.set)}`:'moon up all evening'):(n.rise&&n.rise<n.end?`moon rises ${fmtT(n.rise)}`:'moon down until after 2 AM');
+  $('tDark').textContent=`Moon ${Math.round(n.ill.frac*100)}% lit, ${mtxt}.`+(n.cloud!=null?` Cloud about ${Math.round(n.cloud*100)}% ${VH?'during the viewing hours':'after dark'}.`:' No cloud forecast for this night.');
   const parts=partsOf(c);
   $('tCon').textContent=condText(parts);
   $('liveShare').textContent=`Live inputs: ${parts.filter(p=>LIVE_SRC.has(p.src)).reduce((a,p)=>a+p.w,0)} of 100 points`;
