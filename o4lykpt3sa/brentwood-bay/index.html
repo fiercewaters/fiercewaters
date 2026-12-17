@@ -257,12 +257,18 @@ const leapIdx=ds=>{const[,m,d]=ds.split('-').map(Number);return Math.round((Date
 let CLIM=null;try{CLIM=JSON.parse($('clim').textContent)}catch(err){}
 let HOURS=new Map(),WXT=0,WXSRC='',WXEND=0;
 const num=x=>x==null||x===''||!isFinite(+x)?null:+x;
+let DAYAIR=new Map(); // local date -> [sum, count] of hourly air temperature
+// Water temperature estimated from air: a + b * exponential running mean (alpha 1/days) of daily mean air temperature.
+function airEst(ds){const A=SITE.waterFromAir;if(!A)return null;const ks=[...DAYAIR.keys()].filter(k=>k<=ds&&DAYAIR.get(k)[1]>=12).sort();
+  if(ks.length<2||ks[ks.length-1]!==ds)return null;const al=1/(A.days||3);let m=null;
+  for(const k of ks){const o=DAYAIR.get(k),v=o[0]/o[1];m=m==null?v:m+al*(v-m)}return{v:A.a+A.b*m,air:m}}
 function loadWx(w){
   if(!w||!Array.isArray(w.rows))return false;
-  const m=new Map();let last=0;
+  DAYAIR=new Map();const m=new Map();let last=0;
   for(const row of w.rows){
     if(!Array.isArray(row))continue;
-    const t=Date.parse(row[0]),c=num(row[1]),wd=num(row[2]),p1=num(row[3]),p6=num(row[4]),d=num(row[5]);
+    const t=Date.parse(row[0]),c=num(row[1]),wd=num(row[2]),p1=num(row[3]),p6=num(row[4]),d=num(row[5]),at=num(row[6]);
+    if(at!=null){const k=lp(t).date,o=DAYAIR.get(k)||[0,0];o[0]+=at;o[1]++;DAYAIR.set(k,o)}
     if(!isFinite(t))continue;
     if(p1!=null){m.set(t,{c,w:wd,r:p1,d});last=Math.max(last,t+36e5)}
     else if(p6!=null){for(let k=0;k<6;k++)if(!m.has(t+k*36e5))m.set(t+k*36e5,{c,w:wd,r:p6/6,d});last=Math.max(last,t+6*36e5)}
@@ -334,7 +340,7 @@ const FX={ // scoring for each kind of input: s = score from 0 to 1, typ = score
 const C_TYP=SITE.factors.reduce((a,f)=>a+f.w/100*FX[f.k].typ(f.p||{}),0);
 const WATER={temp:null,sal:null,chl:null,chlMax:null};
 const OBS={wind:new Map(),chl:null,ferryT:null,ferryS:null,sscT:null,sscS:null,sscDiat:[],at:0}; // live measurements from Ocean Networks Canada, via the report service
-const LIVE_SRC=new Set(['Forecast','Measured','Measured + forecast','Ferry, regional','Estimated from ferry','Model, Salish Sea']);
+const LIVE_SRC=new Set(['Forecast','Measured','Measured + forecast','Ferry, regional','Estimated from ferry','Model, Salish Sea','Estimated from air']);
 // SalishSeaCast (UBC) model values are scored against the model's own normals, then pulled halfway to normal,
 // because the model's departures from normal only roughly match measured ones (correlation about 0.5).
 const MODEL=!!(CLIM&&CLIM.m_temp),shrink=P=>.5+.5*(P-.5);
@@ -367,21 +373,22 @@ function conditions(ds,n){
       stir={maxW,maxR,U48,ev:Math.max(pw(maxW,[[p.w0??5,0],[p.w1??9,1]]),maxR==null?0:pw(maxR,[[p.r0??2,0],[p.r1??10,1]])),calm:pw(U48,[[p.c0??3,1],[p.c1??7,0]])}}}
   const nearNow=Math.abs(Date.parse(ds)-Date.parse(nightKey()))<=864e5,ferry=OBS.chl&&nearNow?OBS.chl:null;
   const mT=MODEL&&nearNow?mPct(OBS.sscT,'m_temp'):null,mS=MODEL&&nearNow?mPct(OBS.sscS,'m_sal'):null,dm=diatomMax(ds);
+  const wA=!mT&&WATER.temp==null?airEst(ds):null;
   let tEst=null;
   if(WATER.temp==null&&!mT&&nearNow&&OBS.ferryT&&CLIM&&CLIM.ferry_t_med){const fi=leapIdx(lp(OBS.ferryT.t).date),fm=CLIM.ferry_t_med[fi];
     if(fm!=null){const an=OBS.ferryT.v-fm;tEst={v:CLIM.temp_c.p50[idx]+FERRY_GAIN*an,an,fv:OBS.ferryT.v,fm,t:OBS.ferryT.t}}}
-  const P=(x,v)=>x!=null&&CLIM?pct(x,v,idx):.5,PT=mT&&WATER.temp==null?shrink(mT.P):P(WATER.temp!=null?WATER.temp:tEst&&tEst.v,'temp_c'),PS=mS&&WATER.sal==null?shrink(mS.P):P(WATER.sal,'salinity'),PC=P(WATER.chl!=null?WATER.chl:ferry&&ferry.v,'chl');
+  const P=(x,v)=>x!=null&&CLIM&&CLIM[v]?pct(x,v,idx):.5,PT=wA&&CLIM&&CLIM.temp_c?pct(wA.v,'temp_c',idx):mT&&WATER.temp==null?shrink(mT.P):P(WATER.temp!=null?WATER.temp:tEst&&tEst.v,'temp_c'),PS=mS&&WATER.sal==null?shrink(mS.P):P(WATER.sal,'salinity'),PC=P(WATER.chl!=null?WATER.chl:ferry&&ferry.v,'chl');
   const ctx={R,U72,R72,Uv,Pv,PT,PS,PC,stir,DM:dm&&dm.v},sc={};let C=0;
   for(const f of SITE.factors){sc[f.k]=FX[f.k].s(ctx,f.p||{});C+=f.w/100*sc[f.k]}
-  const rng=v=>CLIM?[CLIM[v].p10[idx],CLIM[v].p50[idx],CLIM[v].p90[idx]]:null;
-  return{C,mult:clamp(1+0.8*(C-C_TYP),0.6,1.4),s:sc,R,U72,wMeas,R72,Uv,Pv,stir,partial:wet.length<rH,T:rng('temp_c'),Ch:rng('chl'),ferry,tEst,mT,mS,dm,DM:dm&&dm.v,dirInfo}}
+  const rng=v=>CLIM&&CLIM[v]?[CLIM[v].p10[idx],CLIM[v].p50[idx],CLIM[v].p90[idx]]:null;
+  return{C,mult:clamp(1+0.8*(C-C_TYP),0.6,1.4),s:sc,R,U72,wMeas,R72,Uv,Pv,stir,partial:wet.length<rH,T:rng('temp_c'),Ch:rng('chl'),ferry,tEst,wA,mT,mS,dm,DM:dm&&dm.v,dirInfo}}
 const REFS=Object.fromEntries(SITE.factors.map(f=>[f.label,f.refs||[]])),REFNOTE=Object.fromEntries(SITE.factors.map(f=>[f.label,f.refNote]));
 const refHtml=k=>{const r=REFS[k]||[];return r.length?`<span class="refs">${r.map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">Source: ${esc(n)}</a>`).join(' · ')}</span>`:`<span class="refs" style="color:var(--mut)">${esc(REFNOTE[k]||'No direct study yet, so it carries little weight')}</span>`};
 function partsOf(c){const f=x=>x.toFixed(1),T=c.T,Ch=c.Ch,WN=SITE.water,FN=SITE.obsFerry||'the ferry',cmp=(P,hi,lo)=>P>=.7?`${hi} than usual`:P<=.3?`${lo} than usual`:'close to usual';
   const TX={
   sun:()=>({src:c.R!=null?'Forecast':'Assumed average',t:c.R!=null?`About ${Math.round(c.R*100)}% of clear-sky sunshine over the last few days, judged from forecast cloud cover`:'No forecast for these days, so treated as average'}),
   calm:p=>{const H=p.hours||72;return{src:c.U72==null?'Assumed average':c.wMeas>=H*5/6?'Measured':c.wMeas>0?'Measured + forecast':'Forecast',t:c.U72!=null?(c.dirInfo&&c.U72<c.dirInfo.raw*.9?`Wind averaged ${f(c.dirInfo.raw)} m/s over the ${days(H)} before dark, counted as ${f(c.U72)} m/s for direction${c.dirInfo.topShare>=.4&&c.dirInfo.topW<=.6?` (mostly ${['north','northeast','east','southeast','south','southwest','west','northwest'][c.dirInfo.top]} wind, which the bay is sheltered from)`:''}`:`Wind averaged ${f(c.U72)} m/s over the ${days(H)} before dark`)+`${c.wMeas?`, ${c.wMeas>=H*5/6?'measured':`${c.wMeas} of ${H} hours measured`} on ${SITE.obsWind||'a nearby sensor'}`:''}${p.sal?(c.mS?`; model surface water ${cmp(c.mS.P,'saltier','fresher')} for the date (SalishSeaCast, UBC)`:'; surface salinity assumed normal'):''}`:`Not enough wind forecast for the ${days(H)} before, so treated as average`}},
-  temp:()=>c.mT?{src:'Model, Salish Sea',t:`Model: ${cmp(c.mT.P,'warmer','cooler')} for the date (SalishSeaCast, UBC), updated ${ago(c.mT.t)}. It counts for half, since the model only roughly tracks ${WN}`+(T?`. Measured normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}:({src:c.tEst?'Estimated from ferry':CLIM?'Normal for date':'Not connected',t:c.tEst?`Estimated about ${f(c.tEst.v)} °C. ${FN.replace(/^./,x=>x.toUpperCase())} reads ${f(c.tEst.fv)} °C, ${c.tEst.an>=0?f(c.tEst.an)+' °C above':f(-c.tEst.an)+' °C below'} its normal for the date, and half of that is applied to ${WN}'s normal of ${T?f(T[1]):'?'} °C (range ${T?f(T[0])+' to '+f(T[2]):'unknown'} °C). A rough guess, since nothing measures ${WN} itself yet`:(T?`No live reading inside ${WN} yet. Normal for this date is ${f(T[0])} to ${f(T[2])} °C, median ${f(T[1])} °C`:`No live water temperature for ${WN} is connected yet, so it counts as normal for the date`)+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}),
+  temp:()=>c.wA?{src:'Estimated from air',t:`Estimated about ${f(c.wA.v)} °C from the last few days of air temperature (no live sensor in ${WN})`+(T?`. Normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')}:c.mT?{src:'Model, Salish Sea',t:`Model: ${cmp(c.mT.P,'warmer','cooler')} for the date (SalishSeaCast, UBC), updated ${ago(c.mT.t)}. It counts for half, since the model only roughly tracks ${WN}`+(T?`. Measured normal for this date is ${f(T[0])} to ${f(T[2])} °C`:'')+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}:({src:c.tEst?'Estimated from ferry':CLIM?'Normal for date':'Not connected',t:c.tEst?`Estimated about ${f(c.tEst.v)} °C. ${FN.replace(/^./,x=>x.toUpperCase())} reads ${f(c.tEst.fv)} °C, ${c.tEst.an>=0?f(c.tEst.an)+' °C above':f(-c.tEst.an)+' °C below'} its normal for the date, and half of that is applied to ${WN}'s normal of ${T?f(T[1]):'?'} °C (range ${T?f(T[0])+' to '+f(T[2]):'unknown'} °C). A rough guess, since nothing measures ${WN} itself yet`:(T?`No live reading inside ${WN} yet. Normal for this date is ${f(T[0])} to ${f(T[2])} °C, median ${f(T[1])} °C`:`No live water temperature for ${WN} is connected yet, so it counts as normal for the date`)+(OBS.ferryT?`. For comparison, ${FN} measured ${f(OBS.ferryT.v)} °C outside ${WN} ${ago(OBS.ferryT.t)}`:'')}),
   diatom:()=>c.DM!=null?{src:'Model, Salish Sea',t:`Model diatoms 5 to 20 days before peaked ${c.DM>=.7?'well above usual':c.DM>=.6?'around or a little above usual':'below usual'} for the time of year (SalishSeaCast, UBC, ${c.dm.n} days of model data)`}:{src:'Not connected',t:c.dm?`Model diatom history is still building up (${c.dm.n} of the 10 days needed), so neutral`:`No live chlorophyll inside ${WN} yet, so neutral`},
   view:()=>({src:c.Uv!=null?'Forecast':'Assumed average',t:c.Uv!=null?`Wind ${f(c.Uv)} m/s and rain up to ${f(c.Pv)} mm an hour in the first 4 hours of darkness`:'No forecast for this night, so treated as average'}),
   rain:p=>({src:c.R72!=null?'Forecast':'Assumed average',t:c.R72!=null?`About ${Math.round(c.R72)} mm in the ${days(p.hours||72)} before dark${c.partial?', partly estimated':''}`:'Not enough forecast history yet, so treated as average'}),
@@ -394,7 +401,7 @@ function condText(parts){const live=parts.filter(p=>LIVE_SRC.has(p.src)&&p.k in 
   if(!live.length)return'No forecast reaches this night, so conditions are assumed typical for the date.';
   const words=WORDS;
   const top=live.map(p=>({p,d:(p.s-.5)*p.w})).filter(x=>Math.abs(x.d)>1.5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2).map(x=>words[x.p.k][x.d>0?1:0]);
-  return(top.length?top.join(' and ').replace(/^./,ch=>ch.toUpperCase())+'.':'Weather close to typical.')+(parts.some(p=>p.src==='Model, Salish Sea')?' Water inputs come from the SalishSeaCast model (UBC) where it is current, compared with the model\'s own normals.':parts.some(p=>p.src==='Estimated from ferry')?` Water temperature is estimated from ${SITE.obsFerry||'the ferry'}; the other water inputs sit at normal for the date.`:SITE.factors.some(f=>['temp','chl','diatom'].includes(f.k))?' Water inputs sit at normal for the date until live data is connected.':'')}
+  return(top.length?top.join(' and ').replace(/^./,ch=>ch.toUpperCase())+'.':'Weather close to typical.')+(parts.some(p=>p.src==='Estimated from air')?` Water temperature is estimated from recent air temperature, since nothing measures ${SITE.water} live.`:parts.some(p=>p.src==='Model, Salish Sea')?' Water inputs come from the SalishSeaCast model (UBC) where it is current, compared with the model\'s own normals.':parts.some(p=>p.src==='Estimated from ferry')?` Water temperature is estimated from ${SITE.obsFerry||'the ferry'}; the other water inputs sit at normal for the date.`:SITE.factors.some(f=>['temp','chl','diatom'].includes(f.k))?' Water inputs sit at normal for the date until live data is connected.':'')}
 function modelFor(day){const n=night(day),s=season(day),c=conditions(day,n);return{n,s,c,model:clamp(s.pct*(0.3+0.7*n.pct)*c.mult)}}
 
 /* ---- gauge ---- */
@@ -641,9 +648,9 @@ $('send').addEventListener('click',async()=>{
 render();
 
 /* ---- newer weather file beside the page, when one has been published ---- */
-if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&hourly=cloud_cover,wind_speed_10m,precipitation,wind_direction_10m&wind_speed_unit=ms&timezone=GMT&past_days=${SITE.wxPastDays||1}&forecast_days=8`,{cache:'no-store'})
+if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&hourly=cloud_cover,wind_speed_10m,precipitation,wind_direction_10m${SITE.waterFromAir?',temperature_2m':''}&wind_speed_unit=ms&timezone=GMT&past_days=${SITE.wxPastDays||1}&forecast_days=8`,{cache:'no-store'})
   .then(r=>r.ok?r.json():null).then(j=>{const h=j&&j.hourly;
-    const rows=h&&Array.isArray(h.time)?h.time.map((t,i)=>[t+'Z',(h.cloud_cover||[])[i],(h.wind_speed_10m||[])[i],(h.precipitation||[])[i],null,(h.wind_direction_10m||[])[i]]).filter(r=>r[1]!=null||r[2]!=null||r[3]!=null):[];
+    const rows=h&&Array.isArray(h.time)?h.time.map((t,i)=>[t+'Z',(h.cloud_cover||[])[i],(h.wind_speed_10m||[])[i],(h.precipitation||[])[i],null,(h.wind_direction_10m||[])[i],(h.temperature_2m||[])[i]]).filter(r=>r[1]!=null||r[2]!=null||r[3]!=null):[];
     liveState=rows.length>=24&&loadWx({source:'Open-Meteo',fetched:new Date().toISOString(),rows})?'ok':'failed';render()})
   .catch(()=>{liveState='failed';render()});
 if(location.protocol!=='file:')fetch('conditions.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Date.parse(j.fetched)>WXT&&loadWx(j))render()}).catch(()=>{});
