@@ -394,7 +394,7 @@ function condText(parts){const live=parts.filter(p=>LIVE_SRC.has(p.src)&&p.k in 
   if(!live.length)return'No forecast reaches this night, so conditions are assumed typical for the date.';
   const words=WORDS;
   const top=live.map(p=>({p,d:(p.s-.5)*p.w})).filter(x=>Math.abs(x.d)>1.5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2).map(x=>words[x.p.k][x.d>0?1:0]);
-  return(top.length?top.join(' and ').replace(/^./,ch=>ch.toUpperCase())+'.':'Weather close to typical.')+(parts.some(p=>p.src==='Model, Salish Sea')?' Water inputs come from the SalishSeaCast model (UBC) where it is current, compared with the model\'s own normals.':parts.some(p=>p.src==='Estimated from ferry')?` Water temperature is estimated from ${SITE.obsFerry||'the ferry'}; the other water inputs sit at normal for the date.`:' Water inputs sit at normal for the date until live data is connected.')}
+  return(top.length?top.join(' and ').replace(/^./,ch=>ch.toUpperCase())+'.':'Weather close to typical.')+(parts.some(p=>p.src==='Model, Salish Sea')?' Water inputs come from the SalishSeaCast model (UBC) where it is current, compared with the model\'s own normals.':parts.some(p=>p.src==='Estimated from ferry')?` Water temperature is estimated from ${SITE.obsFerry||'the ferry'}; the other water inputs sit at normal for the date.`:SITE.factors.some(f=>['temp','chl','diatom'].includes(f.k))?' Water inputs sit at normal for the date until live data is connected.':'')}
 function modelFor(day){const n=night(day),s=season(day),c=conditions(day,n);return{n,s,c,model:clamp(s.pct*(0.3+0.7*n.pct)*c.mult)}}
 
 /* ---- gauge ---- */
