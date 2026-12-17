@@ -14,8 +14,9 @@ function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
   for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}}
 if(window.L){
   const map=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:12,
-    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+  // OpenStreetMap's own tiles (no key needed), darkened with a CSS filter to match the page.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,className:'darktiles',
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   for(const x of S){const m=L.circleMarker([x.lat,x.lng],{radius:9,color:'#e9eff6',weight:2,fillColor:zone(null),fillOpacity:.95});
     // Mouse: hover shows the tooltip, click opens the page. Touch: a tap opens a popup with a link.
     m.bindTooltip(tip(x),{className:'glowtip',direction:'top',offset:[0,-10]});
