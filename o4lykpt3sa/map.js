@@ -13,7 +13,7 @@ function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
   if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`)}
   for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}}
 if(window.L){
-  const map=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
+  const map=window.glowMap=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
   // OpenStreetMap's own tiles (no key needed), darkened with a CSS filter to match the page.
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,className:'darktiles',
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
@@ -25,12 +25,14 @@ if(window.L){
     m.on('click',e=>{const pt=e.originalEvent&&e.originalEvent.pointerType;if(pt==='touch'||pt==='pen'||(!pt&&touch)){m.closeTooltip();m.openPopup()}else location.href=x.id+'/'});
     m.addTo(map);marks[x.id]=m}
   // Pins closer than about 18 px (the three Puerto Rico bays when zoomed out) are fanned out in a small ring.
-  function spread(){const pts=S.map(x=>({x,pt:map.latLngToContainerPoint([x.lat,x.lng])})),used=new Set();
+  // Each pin is drawn on the copy of the world nearest the view, so pins stay put when the map wraps past the date line.
+  const near=lng=>{const c=map.getCenter().lng;return lng+360*Math.round((c-lng)/360)};
+  function spread(){const pts=S.map(x=>({x,ll:L.latLng(x.lat,near(x.lng))})).map(o=>(o.pt=map.latLngToContainerPoint(o.ll),o)),used=new Set();
     for(const a of pts){if(used.has(a.x.id))continue;const g=pts.filter(b=>!used.has(b.x.id)&&b.pt.distanceTo(a.pt)<18);g.forEach(b=>used.add(b.x.id));
-      if(g.length===1){marks[a.x.id].setLatLng([a.x.lat,a.x.lng]);continue}
+      if(g.length===1){marks[a.x.id].setLatLng(a.ll);continue}
       const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length);
       g.forEach((b,i)=>{const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(13*Math.cos(t),13*Math.sin(t)))))})}}
-  map.fitBounds(L.latLngBounds(S.map(x=>[x.lat,x.lng])).pad(.15),{maxZoom:6});spread();map.on('zoomend',spread);
+  map.fitBounds(L.latLngBounds(S.map(x=>[x.lat,x.lng])).pad(.15),{maxZoom:6});spread();map.on('zoomend moveend',spread);
   map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
 }
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data.glow!=='string')return;const d=e.data;
