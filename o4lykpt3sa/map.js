@@ -1,0 +1,44 @@
+(function(){
+const S=JSON.parse(document.getElementById('sites').textContent);
+// If the pins span more than half the globe, draw eastern ones west of the date line so the map centres on the Pacific.
+{const l=S.map(x=>x.lng);if(Math.max(...l)-Math.min(...l)>180)for(const x of S)if(x.lng>0)x.lng-=360}
+const touch=matchMedia('(hover: none)').matches;
+if(touch){const h=document.querySelector('.maphint');if(h)h.textContent='Tap a pin for tonight\u2019s odds and a link to that forecast. Every location is also listed below.'}
+const zone=p=>p==null?'#93a6bb':p<.2?'#f0474f':p<.5?'#ffc93c':'#2ee08a';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const odds={},marks={};
+const label=id=>{const o=odds[id];return !o?'Working out tonight\u2019s odds\u2026':o.seen?'Glow seen tonight':`Tonight: ${Math.round(o.p*100)}%`};
+const tip=x=>`<b>${esc(x.name)}</b><br><span style="color:#93a6bb">${esc(x.region)}</span><br>${label(x.id)}`;
+function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
+  if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`)}
+  for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}}
+if(window.L){
+  const map=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:12,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+  for(const x of S){const m=L.circleMarker([x.lat,x.lng],{radius:9,color:'#e9eff6',weight:2,fillColor:zone(null),fillOpacity:.95});
+    // Mouse: hover shows the tooltip, click opens the page. Touch: a tap opens a popup with a link.
+    m.bindTooltip(tip(x),{className:'glowtip',direction:'top',offset:[0,-10]});
+    m.bindPopup(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`,{className:'glowpop',closeButton:false});
+    m.off('click',m._openPopup,m);
+    m.on('click',e=>{const pt=e.originalEvent&&e.originalEvent.pointerType;if(pt==='touch'||pt==='pen'||(!pt&&touch)){m.closeTooltip();m.openPopup()}else location.href=x.id+'/'});
+    m.addTo(map);marks[x.id]=m}
+  // Pins closer than about 18 px (the three Puerto Rico bays when zoomed out) are fanned out in a small ring.
+  function spread(){const pts=S.map(x=>({x,pt:map.latLngToContainerPoint([x.lat,x.lng])})),used=new Set();
+    for(const a of pts){if(used.has(a.x.id))continue;const g=pts.filter(b=>!used.has(b.x.id)&&b.pt.distanceTo(a.pt)<18);g.forEach(b=>used.add(b.x.id));
+      if(g.length===1){marks[a.x.id].setLatLng([a.x.lat,a.x.lng]);continue}
+      const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length);
+      g.forEach((b,i)=>{const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(13*Math.cos(t),13*Math.sin(t)))))})}}
+  map.fitBounds(L.latLngBounds(S.map(x=>[x.lat,x.lng])).pad(.15),{maxZoom:6});spread();map.on('zoomend',spread);
+  map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
+}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data.glow!=='string')return;const d=e.data;
+  if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow);
+  if(d.wx!=='loading'&&frames[d.glow])done(d.glow)});
+const frames={},queue=S.map(s=>s.id);let running=0;
+function done(id){const f=frames[id];if(!f)return;clearTimeout(f.t);f.el.remove();delete frames[id];running--;next()}
+function next(){while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
+  el.src=id+'/?embed=1';el.title='';el.tabIndex=-1;el.setAttribute('aria-hidden','true');el.style.cssText='position:absolute;width:1px;height:1px;left:-9999px;border:0';
+  frames[id]={el,t:setTimeout(()=>done(id),20000)};running++;document.body.appendChild(el)}}
+next();
+})();
