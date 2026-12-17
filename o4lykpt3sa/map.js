@@ -25,8 +25,8 @@ if(window.L){
     m.on('click',e=>{const pt=e.originalEvent&&e.originalEvent.pointerType;if(pt==='touch'||pt==='pen'||(!pt&&touch)){m.closeTooltip();m.openPopup()}else location.href=x.id+'/'});
     m.addTo(map);marks[x.id]=m}
   // Pins closer than about 18 px (the three Puerto Rico bays when zoomed out) are fanned out in a small ring.
-  // Each pin is drawn on the copy of the world nearest the view, so pins stay put when the map wraps past the date line.
-  const near=lng=>{const c=map.getCenter().lng;return lng+360*Math.round((c-lng)/360)};
+  // Each pin is drawn on a copy of the world that is in view, so pins stay put when the map wraps past the date line.
+  const near=lng=>{const bd=map.getBounds();if(bd.getWest()<=lng&&lng<=bd.getEast())return lng;for(const k of[360,-360,720,-720])if(bd.getWest()<=lng+k&&lng+k<=bd.getEast())return lng+k;return lng};
   function spread(){const pts=S.map(x=>({x,ll:L.latLng(x.lat,near(x.lng))})).map(o=>(o.pt=map.latLngToContainerPoint(o.ll),o)),used=new Set();
     for(const a of pts){if(used.has(a.x.id))continue;const g=pts.filter(b=>!used.has(b.x.id)&&b.pt.distanceTo(a.pt)<18);g.forEach(b=>used.add(b.x.id));
       if(g.length===1){marks[a.x.id].setLatLng(a.ll);continue}
