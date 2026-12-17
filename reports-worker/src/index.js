@@ -1,5 +1,6 @@
 // Glow forecast report service.
 //   GET  /reports?site=ID&night=YYYY-MM-DD -> the reports for that location and night (defaults: Brentwood Bay, the current night)
+//   GET  /admin, /admin/history            -> private report history for the site owner (src/admin.js)
 //   POST /reports                          -> add or replace this visitor's report for the current night at a location
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
@@ -7,6 +8,7 @@ import { screen } from './screen.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 import { refreshSsc } from './ssc.js';
+import { adminHistory, adminPage } from './admin.js';
 
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
@@ -18,6 +20,7 @@ const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
 const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
 const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
 const MAX_BODY = 2048;             // bytes
+const PUBLIC_DAYS = 14;            // the public list only serves recent nights; the full history is private (/admin)
 
 export default {
   // Hourly: pull live measurements from Ocean Networks Canada and the SalishSeaCast model.
@@ -42,6 +45,8 @@ export default {
         if (!allowed) return json({ error: 'Reports can only be sent from the forecast page.' }, 403, cors);
         return await submit(req, env, cors);
       }
+      if (url.pathname === '/admin' && req.method === 'GET') return adminPage(SITES);
+      if (url.pathname === '/admin/history' && req.method === 'GET') return await adminHistory(req, url, env, SITES);
       if (url.pathname === '/obs' && req.method === 'GET') return json(await latest(env), 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
       if (url.pathname === '/') return json({ service: 'glow-reports', ok: true }, 200, cors);
       return json({ error: 'Not found' }, 404, cors);
@@ -57,7 +62,10 @@ async function list(url, env, cors) {
   const site = sq == null ? DEFAULT_SITE : siteOf(sq);
   if (!site) return json({ error: 'Unknown location.' }, 400, cors);
   const q = url.searchParams.get('night');
-  const night = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : nightKey(Date.now(), SITES[site]);
+  const cur = nightKey(Date.now(), SITES[site]);
+  const night = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : cur;
+  const gap = (Date.parse(cur) - Date.parse(night)) / 864e5;
+  if (!(gap >= -1 && gap <= PUBLIC_DAYS)) return json({ site, night, reports: [], note: 'Only recent nights are public.' }, 200, { ...cors, 'Cache-Control': 'public, max-age=3600' });
   const { results } = await env.DB.prepare(
     'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 ORDER BY at DESC LIMIT 500'
   ).bind(site, night).all();

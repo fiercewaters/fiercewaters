@@ -29,6 +29,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
       ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
+      ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +39,7 @@ jobs:
           node-version: 22
 
       - name: Test the spam rules
-        run: node test/screen.test.mjs && node test/ssc.test.mjs
+        run: node test/screen.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs
 
       - name: Check setup
         run: |
@@ -73,3 +74,7 @@ jobs:
       - name: Set the Ocean Networks Canada token
         if: env.SKIP == '0' && env.ONC_TOKEN != ''
         run: printf '%s' "$ONC_TOKEN" | npx wrangler secret put ONC_TOKEN
+
+      - name: Set the key for the private report history
+        if: env.SKIP == '0' && env.ADMIN_KEY != ''
+        run: printf '%s' "$ADMIN_KEY" | npx wrangler secret put ADMIN_KEY

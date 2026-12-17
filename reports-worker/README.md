@@ -4,6 +4,8 @@ A small Cloudflare Worker that stores the "What did you see?" reports from the g
 
 - `GET /reports?night=YYYY-MM-DD` returns that night's reports. With no `night`, it returns the current night.
 - `POST /reports` adds or replaces this visitor's report for the current night.
+- Only the last 14 nights are public. Older nights come back empty, so nobody can rebuild the full history from the public address.
+- `GET /admin` is a private page with every report ever sent, for the site owner. It asks for the admin key: a long random password saved as the GitHub secret `ADMIN_KEY`. The deploy copies it to the Worker. Without the secret, the history stays switched off. The key goes in a request header, never in a link.
 
 It runs on Cloudflare's free plan. Reports are kept in a D1 database (Cloudflare's small SQL database).
 
