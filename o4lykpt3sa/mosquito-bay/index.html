@@ -250,6 +250,8 @@ const wf=new Intl.DateTimeFormat('en-US',{timeZone:TZ,weekday:'short',month:'sho
 const fmtW=t=>wf.format(new Date(t)).replace(/\s/g,' ');
 const df=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+// Local noon of a date at the site, as a UTC timestamp (works on both sides of Greenwich).
+function localNoon(ds){const[y,m,d]=ds.split('-').map(Number),g=Date.UTC(y,m-1,d,12),p=lp(g);return g-((p.date>ds?24:p.date<ds?-24:0)+p.h-12)*36e5-p.mi*6e4}
 function nightKey(t=Date.now()){const p=lp(t);if(p.h>=12)return p.date;return lp(t-13*3600e3).date}
 const addDays=(ds,k)=>{const[y,m,d]=ds.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+k)).toISOString().slice(0,10)};
 const leapIdx=ds=>{const[,m,d]=ds.split('-').map(Number);return Math.round((Date.UTC(2024,m-1,d)-Date.UTC(2024,0,1))/dayMs)};
@@ -290,7 +292,7 @@ function tideArgs(ts){const T=(ts/dayMs+2440587.5-2451545)/36525,s=218.3164477+4
   return{tau,s,h,p,G}}
 function tideAt(ts){const A=tideArgs(ts);let z=0;for(const[,a,g,kt,ks,kh,kp,o,grp]of TIDE){const[f,u]=A.G[grp];z+=f*a*cos((kt*A.tau+ks*A.s+kh*A.h+kp*A.p+o+u-g)*rad)}return z}
 const TRANGE=new Map();
-function tideRange(ds){let r=TRANGE.get(ds);if(r==null){const[y,m,d]=ds.split('-').map(Number),t0=Date.UTC(y,m-1,d,8);let lo=1e9,hi=-1e9;
+function tideRange(ds){let r=TRANGE.get(ds);if(r==null){const t0=localNoon(ds)-12*36e5;let lo=1e9,hi=-1e9;
   for(let k=0;k<72;k++){const z=tideAt(t0+k*12e5);if(z<lo)lo=z;if(z>hi)hi=z}r=hi-lo;TRANGE.set(ds,r)}return r}
 const tideSm=ds=>(tideRange(addDays(ds,-1))+tideRange(ds)+tideRange(addDays(ds,1)))/3;
 function bigTide(ds){ // most recent fortnightly peak in daily tidal range, on or before this date
@@ -308,7 +310,7 @@ function season(dateStr){
   const lag=!TL?1:since>=TL.win[0]&&since<=TL.win[1]?1+TL.boost*str:(since>=TL.near[0]&&since<TL.near[1])?1+TL.nearBoost*str:TL.off;
   return{pct:clamp(base*lag),base,since,lag,bt,month:MONTHS[m-1]}}
 function night(dateStr){
-  const [y,m,d]=dateStr.split('-').map(Number),start=Date.UTC(y,m-1,d,19),step=6e5,pts=[];
+  const start=localNoon(dateStr)-36e5,step=6e5,pts=[]; // from 11 AM local
   for(let k=0;k<17*6;k++){const t=start+k*step;pts.push({t,s:sunAlt(t),m:moonAlt(t)})}
   const sunset=pts.find(p=>p.s<-0.833),dusk=pts.find(p=>p.s<-12);
   const end=pts.find(p=>p.t>sunset.t&&lp(p.t).h===2)||pts[pts.length-1];
@@ -320,7 +322,7 @@ function night(dateStr){
   return{pct:mean(win.map(p=>p.dark)),sunset:sunset.t,dusk:dusk.t,end:end.t,ill,best,rise,set,moonUpAtDusk:dusk.m>0,cloud:clouds.length>=win.length/2?mean(clouds):null}}
 
 /* ---- conditions model (weights from the research doc) ---- */
-function daylight(ds){const[y,m,d]=ds.split('-').map(Number),t0=Date.UTC(y,m-1,d,7);let rise=null;
+function daylight(ds){const t0=localNoon(ds)-12*36e5;let rise=null;
   for(let t=t0;t<t0+dayMs;t+=6e5){const a=sunAlt(t);if(rise==null&&a>-0.833)rise=t;else if(rise!=null&&a<-0.833)return{rise,set:t}}return null}
 function sunRatio(ds){const dl=daylight(ds);if(!dl)return null;const hs=span(dl.rise,dl.set).filter(h=>h.c!=null);
   return hs.length>=(dl.set-dl.rise)/36e5/2?1-mean(hs.map(h=>h.c))/100:null}
