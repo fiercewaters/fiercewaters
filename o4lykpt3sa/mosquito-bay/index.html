@@ -454,6 +454,7 @@ function persistFor(d,model){const nk=nightKey();
 
 /* ---- state ---- */
 const today=lp(Date.now()).date;
+const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('embed');
 let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
 $('day').value=today;
 {const qd=new URLSearchParams(location.search).get('date');if(qd&&/^\d{4}-\d{2}-\d{2}$/.test(qd)&&isFinite(Date.parse(qd))){state.day=qd;$('day').value=qd}}
@@ -489,6 +490,8 @@ function render(){
   if(showRep&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
   if(seenNow)overall=1;
   gauge($('gAll'),overall,{label:'Tonight overall',text:seenNow?'Seen tonight':null});
+  // Inside the location map: tell the map page tonight's overall odds.
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
@@ -702,7 +705,7 @@ else if(REPORTS_API){
   state.api=REPORTS_API;state.uid=clientId();setPick();loadReports();loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);
   if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}
   setInterval(()=>{if(!document.hidden)loadReports()},90e3);
-  if(TURNSTILE_KEY){window.onGlowTs=()=>{try{state.ts=turnstile.render('#ts',{sitekey:TURNSTILE_KEY,theme:'dark',appearance:'interaction-only',action:'report'})}catch(err){}};
+  if(TURNSTILE_KEY&&!EMBED){window.onGlowTs=()=>{try{state.ts=turnstile.render('#ts',{sitekey:TURNSTILE_KEY,theme:'dark',appearance:'interaction-only',action:'report'})}catch(err){}};
     const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onGlowTs&render=explicit';sc.async=true;document.head.appendChild(sc)}
 }else
 /* ---- shared reports: inside Claude ---- */

@@ -7,6 +7,7 @@
 <title>Ocean Glow forecasts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
 :root{color-scheme:dark;--bg:#0b131d;--card:#142234;--line:#22344a;--ink:#e9eff6;--mut:#93a6bb;--glow:#5ce1e6}
 *{box-sizing:border-box}
@@ -24,6 +25,15 @@ ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
 .links a{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.links a:hover{color:var(--ink)}
 footer{color:var(--mut);font-size:13px;margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line)}
 footer b{color:var(--ink)}
+#map{height:min(56vh,460px);margin-top:18px;border-radius:16px;border:1px solid var(--line);background:#0e1a28}
+.maphint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.odds{font:600 15px Figtree,system-ui,sans-serif;color:var(--mut);margin-left:6px;white-space:nowrap}
+.leaflet-tooltip.glowtip,.glowpop .leaflet-popup-content-wrapper,.glowpop .leaflet-popup-tip{background:#0b131d;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.leaflet-tooltip.glowtip{font:14px/1.45 Figtree,system-ui,sans-serif;padding:7px 10px;border-radius:10px}
+.leaflet-tooltip.glowtip:before{display:none}
+.glowpop .leaflet-popup-content{font:14px/1.45 Figtree,system-ui,sans-serif;margin:10px 14px}
+.glowpop a{color:var(--glow)}
+.leaflet-container .leaflet-control-attribution{background:rgba(11,19,29,.75);color:var(--mut)}.leaflet-control-attribution a{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -32,72 +42,88 @@ footer b{color:var(--ink)}
   <p class="sub">Bioluminescence forecasts for places where the water glows. Pick a location for tonight's odds, the week ahead and the year at a glance.</p>
 </div></header>
 <main class="wrap">
+  <div id="map" role="region" aria-label="Map of forecast locations"></div>
+  <p class="maphint">Hover over a pin for tonight's odds, and click it to open that forecast. Every location is also listed below.</p>
   <ul>
     <li class="site">
-      <h2><a href="bocas-del-toro/">Bocas del Toro</a></h2>
+      <h2><a href="bocas-del-toro/">Bocas del Toro</a> <span class="odds" data-id="bocas-del-toro"></span></h2>
       <p class="region">Bahía Almirante, Bocas del Toro, Panama</p>
       <p>An archipelago of jungle islands on Panama&#x27;s Caribbean coast. Boat tours leave Bocas Town after dark for quiet, mangrove-edged coves in Bahía Almirante, where the water sparkles around swimmers, paddles and the boat&#x27;s wake. The glow is best on dark nights near new moon, when the wind is light.</p>
       <p class="best">Best months: <b>February to April and September to October, on calm nights near new moon</b></p>
       <p class="links"><a href="bocas-del-toro/">Tonight's forecast</a><a href="bocas-del-toro/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="brentwood-bay/">Brentwood Bay</a></h2>
+      <h2><a href="brentwood-bay/">Brentwood Bay</a> <span class="odds" data-id="brentwood-bay"></span></h2>
       <p class="region">Saanich Inlet, British Columbia</p>
       <p>A sheltered inlet north of Victoria. Glow builds from April and peaks in late summer, often 9 to 14 days after the biggest tides.</p>
       <p class="best">Best months: <b>July to September</b></p>
       <p class="links"><a href="brentwood-bay/">Tonight's forecast</a><a href="brentwood-bay/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="holbox/">Holbox</a></h2>
+      <h2><a href="gippsland-lakes/">Gippsland Lakes</a> <span class="odds" data-id="gippsland-lakes"></span></h2>
+      <p class="region">East Gippsland, Victoria, Australia</p>
+      <p>A chain of shallow coastal lakes behind Ninety Mile Beach, open to the sea at Lakes Entrance. In summer, sea sparkle can drift in from Bass Strait and light up the shallows around Metung, Paynesville and Lake Victoria. The famous 2008-09 display was exceptional; most summers bring fainter, patchy glow, if any.</p>
+      <p class="best">Best months: <b>November to February, on calm, dark nights</b></p>
+      <p class="links"><a href="gippsland-lakes/">Tonight's forecast</a><a href="gippsland-lakes/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="holbox/">Holbox</a> <span class="odds" data-id="holbox"></span></h2>
       <p class="region">Isla Holbox, Quintana Roo, Mexico</p>
       <p>A car-free island off the northern tip of the Yucatán Peninsula, reached by ferry from Chiquilá. On dark nights the shallow water off Punta Cocos, at the island&#x27;s western tip, and the sandbars toward Punta Mosquito in the east light up when you wade or paddle. The glow is best from late spring to early autumn on calm nights near new moon.</p>
       <p class="best">Best months: <b>June to September, on calm nights near new moon</b></p>
       <p class="links"><a href="holbox/">Tonight's forecast</a><a href="holbox/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="indian-river-lagoon/">Indian River Lagoon</a></h2>
+      <h2><a href="indian-river-lagoon/">Indian River Lagoon</a> <span class="odds" data-id="indian-river-lagoon"></span></h2>
       <p class="region">Titusville and Merritt Island, Florida</p>
       <p>A long, shallow lagoon on Florida&#x27;s Space Coast, next to Kennedy Space Center. Kayak tours paddle the northern lagoon, Mosquito Lagoon and the Banana River. In summer the water lights up with glowing plankton; in winter, glowing comb jellies take over.</p>
       <p class="best">Best months: <b>July and August, on calm nights near new moon</b></p>
       <p class="links"><a href="indian-river-lagoon/">Tonight's forecast</a><a href="indian-river-lagoon/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="la-parguera/">La Parguera</a></h2>
+      <h2><a href="jervis-bay/">Jervis Bay</a> <span class="odds" data-id="jervis-bay"></span></h2>
+      <p class="region">South Coast, New South Wales, Australia</p>
+      <p>A wide, clear bay on the New South Wales South Coast, about three hours south of Sydney. When blooms of sea sparkle drift in, the beaches at Vincentia, Hyams Beach and Callala Bay glow blue as the waves break. Displays come and go within days, and they are most common from late winter to midsummer.</p>
+      <p class="best">Best months: <b>August to January, on calm, dark nights</b></p>
+      <p class="links"><a href="jervis-bay/">Tonight's forecast</a><a href="jervis-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="la-parguera/">La Parguera</a> <span class="odds" data-id="la-parguera"></span></h2>
       <p class="region">Lajas, Puerto Rico</p>
       <p>Bahía Fosforescente, a mangrove bay just east of the fishing village of La Parguera on Puerto Rico&#x27;s southwest coast. Boat and kayak tours leave from the waterfront every night, and it is the one Puerto Rico bio bay where swimming is usually allowed. The glow is strongest in the wet season, August to November.</p>
       <p class="best">Best months: <b>August to November, on nights near new moon</b></p>
       <p class="links"><a href="la-parguera/">Tonight's forecast</a><a href="la-parguera/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="laguna-grande/">Laguna Grande</a></h2>
+      <h2><a href="laguna-grande/">Laguna Grande</a> <span class="odds" data-id="laguna-grande"></span></h2>
       <p class="region">Fajardo, Puerto Rico</p>
       <p>A small mangrove lagoon on Puerto Rico&#x27;s northeast tip, about an hour from San Juan. Kayak tours run every night of the year through a mangrove channel from Las Croabas. The lagoon glows all year; the darkest nights and the late-summer to fall bloom are best.</p>
       <p class="best">Best months: <b>August to December, on nights near new moon</b></p>
       <p class="links"><a href="laguna-grande/">Tonight's forecast</a><a href="laguna-grande/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="laguna-manialtepec/">Laguna Manialtepec</a></h2>
+      <h2><a href="laguna-manialtepec/">Laguna Manialtepec</a> <span class="odds" data-id="laguna-manialtepec"></span></h2>
       <p class="region">Puerto Escondido, Oaxaca, Mexico</p>
       <p>A mangrove lagoon on Oaxaca&#x27;s Pacific coast, about 20 minutes west of Puerto Escondido. Night boat tours leave from the lagoon&#x27;s north shore off Highway 200, and visitors can usually swim in the glowing water. The glow is seen most of the year and is best in the rainy season, on dark nights without a downpour.</p>
       <p class="best">Best months: <b>June to October, on dark nights near new moon</b></p>
       <p class="links"><a href="laguna-manialtepec/">Tonight's forecast</a><a href="laguna-manialtepec/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="luminous-lagoon/">Luminous Lagoon</a></h2>
+      <h2><a href="luminous-lagoon/">Luminous Lagoon</a> <span class="odds" data-id="luminous-lagoon"></span></h2>
       <p class="region">Falmouth, Jamaica</p>
       <p>A shallow lagoon on Jamaica&#x27;s north coast between Rock and Falmouth, where the Martha Brae River meets the sea, about 40 minutes east of Montego Bay. Boat tours leave every night from the marinas at Rock, and visitors can usually get in the water. The lagoon glows all year; dark, calm, dry nights are best.</p>
       <p class="best">Best months: <b>All year, on calm, dry nights near new moon</b></p>
       <p class="links"><a href="luminous-lagoon/">Tonight's forecast</a><a href="luminous-lagoon/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="mosquito-bay/">Mosquito Bay</a></h2>
+      <h2><a href="mosquito-bay/">Mosquito Bay</a> <span class="odds" data-id="mosquito-bay"></span></h2>
       <p class="region">Vieques, Puerto Rico</p>
       <p>A shallow mangrove bay on the south coast of Vieques, near Esperanza, often called the brightest bioluminescent bay in the world. Kayak and electric-boat tours run most nights of the year. The darkest nights are best.</p>
       <p class="best">Best months: <b>All year, on nights near new moon</b></p>
       <p class="links"><a href="mosquito-bay/">Tonight's forecast</a><a href="mosquito-bay/outlook.html">Week and year outlook</a></p>
     </li>
     <li class="site">
-      <h2><a href="tomales-bay/">Tomales Bay</a></h2>
+      <h2><a href="tomales-bay/">Tomales Bay</a> <span class="odds" data-id="tomales-bay"></span></h2>
       <p class="region">Marin County, California</p>
       <p>A long, narrow bay north of San Francisco, on the edge of Point Reyes. Night kayak tours run from June to about November, and the glow is usually best in the fall.</p>
       <p class="best">Best months: <b>August to October</b></p>
@@ -106,5 +132,8 @@ footer b{color:var(--ink)}
   </ul>
   <footer><p><b>Disclaimer.</b> These forecasts are built from the best available science and publicly available data: weather forecasts, tide predictions, ocean measurements and visitor reports. Bioluminescence is hard to predict, and no forecast can replace seeing the water for yourself. Please don't rely on them when deciding whether to spend money on travel or a tour. They are provided as is, with no guarantee of accuracy.</p></footer>
 </main>
+<script id="sites" type="application/json">[{"id":"bocas-del-toro","name":"Bocas del Toro","region":"Bahía Almirante, Bocas del Toro, Panama","lat":9.32,"lng":-82.22},{"id":"brentwood-bay","name":"Brentwood Bay","region":"Saanich Inlet, British Columbia","lat":48.5745,"lng":-123.465},{"id":"gippsland-lakes","name":"Gippsland Lakes","region":"East Gippsland, Victoria, Australia","lat":-37.88,"lng":147.8},{"id":"holbox","name":"Holbox","region":"Isla Holbox, Quintana Roo, Mexico","lat":21.53,"lng":-87.4},{"id":"indian-river-lagoon","name":"Indian River Lagoon","region":"Titusville and Merritt Island, Florida","lat":28.66,"lng":-80.76},{"id":"jervis-bay","name":"Jervis Bay","region":"South Coast, New South Wales, Australia","lat":-35.07,"lng":150.7},{"id":"la-parguera","name":"La Parguera","region":"Lajas, Puerto Rico","lat":17.972,"lng":-67.015},{"id":"laguna-grande","name":"Laguna Grande","region":"Fajardo, Puerto Rico","lat":18.381,"lng":-65.625},{"id":"laguna-manialtepec","name":"Laguna Manialtepec","region":"Puerto Escondido, Oaxaca, Mexico","lat":15.945,"lng":-97.19},{"id":"luminous-lagoon","name":"Luminous Lagoon","region":"Falmouth, Jamaica","lat":18.494,"lng":-77.63},{"id":"mosquito-bay","name":"Mosquito Bay","region":"Vieques, Puerto Rico","lat":18.102,"lng":-65.446},{"id":"tomales-bay","name":"Tomales Bay","region":"Marin County, California","lat":38.19,"lng":-122.91}]</script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
