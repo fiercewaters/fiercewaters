@@ -301,24 +301,39 @@ function bigTide(ds){ // most recent fortnightly peak in daily tidal range, on o
   return null}
 
 /* ---- season and darkness models ---- */
+// Full moon instants (ms, UT), after Meeus ch. 49; used by sites whose season follows the moon (season.lunar).
+function fullMoonAt(k){const T=k/1236.85,D=rad,E=1-0.002516*T-0.0000074*T*T,
+  M=D*(2.5534+29.1053567*k-0.0000014*T*T),Mp=D*(201.5643+385.81693528*k+0.0107582*T*T),
+  F=D*(160.7108+390.67050284*k-0.0016118*T*T),Om=D*(124.7746-1.56375588*k+0.0020672*T*T);
+  const jde=2451550.09766+29.530588861*k+0.00015437*T*T-0.40614*sin(Mp)+0.17302*E*sin(M)+0.01614*sin(2*Mp)+0.01043*sin(2*F)
+    +0.00734*E*sin(Mp-M)-0.00515*E*sin(Mp+M)+0.00209*E*E*sin(2*M)-0.00111*sin(Mp-2*F)-0.00057*sin(Mp+2*F)
+    +0.00056*E*sin(2*Mp+M)-0.00042*sin(3*Mp)+0.00042*E*sin(M+2*F)+0.00038*E*sin(M-2*F)-0.00024*E*sin(2*Mp-M)-0.00017*sin(Om);
+  return(jde-2440587.5)*dayMs-69e3}
+function fullMoonBefore(t){let k=Math.floor(((t/dayMs+2440587.5)-2451550.09766)/29.530588861-0.5)+0.5;
+  while(fullMoonAt(k)>t)k--;while(fullMoonAt(k+1)<=t)k++;return{t:fullMoonAt(k),next:fullMoonAt(k+1)}}
+const LUNAR=SITE.season.lunar||null,LWIN=SITE.season.window||null;
+function lunarNight(ds){const dl=daylight(ds),ss=dl?dl.set:localNoon(ds)+6*36e5,fm=fullMoonBefore(ss+dayMs/2);
+  return{n:Math.ceil((ss-fm.t)/dayMs-1e-9),fm:fm.t,next:fm.next}}
+const ORD=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 const SEASON=SITE.season.monthly; // mid-month baseline, first guess
 function season(dateStr){
   const [y,m,d]=dateStr.split('-').map(Number),doy=(Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/dayMs,pos=doy/365*12-0.5;
   const i=Math.floor(pos),f=pos-i,a=SEASON[(i+12)%12],b=SEASON[(i+13)%12],base=a+(b-a)*f;
   const TL=SITE.season.tide,bt=TL&&TIDE?bigTide(dateStr):null,since=bt?bt.since:TL?7:null,str=bt?clamp((bt.range-TL.r0)/TL.rs,.3,1.2):.7; // a bigger big tide stirs up more nutrients (a guess)
   const lag=!TL?1:since>=TL.win[0]&&since<=TL.win[1]?1+TL.boost*str:(since>=TL.near[0]&&since<TL.near[1])?1+TL.nearBoost*str:TL.off;
-  return{pct:clamp(base*lag),base,since,lag,bt,month:MONTHS[m-1]}}
+  const ln=LUNAR?lunarNight(dateStr):null,lf=ln?(LUNAR.nights[ln.n]??LUNAR.off??0):1;
+  return{pct:clamp(base*lag*lf),base,since,lag,bt,month:MONTHS[m-1],ln,lf}}
 function night(dateStr){
   const start=localNoon(dateStr)-36e5,step=6e5,pts=[]; // from 11 AM local
   for(let k=0;k<17*6;k++){const t=start+k*step;pts.push({t,s:sunAlt(t),m:moonAlt(t)})}
   const sunset=pts.find(p=>p.s<-0.833),dusk=pts.find(p=>p.s<-12);
   const end=pts.find(p=>p.t>sunset.t&&lp(p.t).h===2)||pts[pts.length-1];
-  const ill=moonIll(dusk.t),win=pts.filter(p=>p.t>=dusk.t&&p.t<=end.t),clouds=[];
+  const ill=moonIll(dusk.t),win=pts.filter(p=>LWIN?p.t>=sunset.t+LWIN.from*6e4&&p.t<=sunset.t+LWIN.to*6e4:p.t>=dusk.t&&p.t<=end.t),clouds=[];
   for(const p of win){const h=hr(p.t),cf=h&&h.c!=null?h.c/100:null;if(cf!=null)clouds.push(cf);
-    const moon=p.m>0?ill.frac*(0.5+0.5*sin(p.m*rad))*(cf==null?1:1-0.8*cf):0,tw=p.s>-18?(p.s+18)/6*0.3:0;p.dark=clamp(1-0.9*moon-tw)}
+    const moon=p.m>0?ill.frac*(0.5+0.5*sin(p.m*rad))*(cf==null?1:1-0.8*cf):0,tw=LWIN?0:p.s>-18?(p.s+18)/6*0.3:0;p.dark=clamp(1-0.9*moon-tw)}
   let best=null,cur=null;for(const p of win){if(p.dark>=0.8){cur=cur||{a:p.t};cur.b=p.t;if(!best||cur.b-cur.a>best.b-best.a)best={...cur}}else cur=null}
   let rise=null,set=null;for(let i=1;i<pts.length;i++){if(pts[i-1].m<=0&&pts[i].m>0&&!rise)rise=pts[i].t;if(pts[i-1].m>0&&pts[i].m<=0&&!set)set=pts[i].t}
-  return{pct:mean(win.map(p=>p.dark)),sunset:sunset.t,dusk:dusk.t,end:end.t,ill,best,rise,set,moonUpAtDusk:dusk.m>0,cloud:clouds.length>=win.length/2?mean(clouds):null}}
+  return{pct:mean(win.map(p=>p.dark)),show:LWIN?sunset.t+LWIN.show*6e4:null,moonAtShow:LWIN?moonAlt(sunset.t+LWIN.show*6e4)>0:null,sunset:sunset.t,dusk:dusk.t,end:end.t,ill,best,rise,set,moonUpAtDusk:dusk.m>0,cloud:clouds.length>=win.length/2?mean(clouds):null}}
 
 /* ---- conditions model (weights from the research doc) ---- */
 function daylight(ds){const t0=localNoon(ds)-12*36e5;let rise=null;
@@ -498,16 +513,17 @@ function render(){
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
   $('verdict').textContent=seenNow?`${dayName}: glow has been seen`:`${dayName}: `+(overall>=.6?'good odds of glow':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a long shot':'glow is unlikely');
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
+  const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
-  $('why').textContent=`${SITE.season.label||`${s.month} is ${ph}`}, and the moon is ${Math.round(n.ill.frac*100)}% lit.${cw}`+(ix.p!=null&&showRep&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
+  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&showRep&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);if(ob)rec.push(`${g===0?'tonight':g===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
    $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
-  const facts=[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
+  const facts=n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
   if(n.cloud!=null)facts.push(['Cloud after dark',`${Math.round(n.cloud*100)}%`]);
   const tl=tideTimes(day);if(tl){const w=tl.filter(x=>x.t>=n.sunset-2*36e5&&x.t<=n.sunset+9*36e5);if(w.length)facts.push(['Tides',w.map(x=>`${x.hi?'high':'low'} ${fmtT(x.t)} (${x.v.toFixed(1)} m)`).join(', ')])}
   $('facts').innerHTML=facts.map(([a,b])=>`<span>${a} <b>${esc(b)}</b></span>`).join('');
   const TL=SITE.season.tide;
-  $('tSea').textContent=TL?`${s.month}: ${ph}. ${s.bt?`Day ${s.since} after the last big tide (${s.bt.range.toFixed(1)} m range on ${sdf.format(DT(s.bt.date))})`:'No recent big tide found'}; blooms tend to follow ${TL.win[0]} to ${TL.win[1]} days later${s.since>=TL.win[0]&&s.since<=TL.win[1]?', so this is a likely window':''}.`:`${s.month}: ${ph}. ${SITE.season.note||''}`.trim();
+  $('tSea').textContent=TL?`${s.month}: ${ph}. ${s.bt?`Day ${s.since} after the last big tide (${s.bt.range.toFixed(1)} m range on ${sdf.format(DT(s.bt.date))})`:'No recent big tide found'}; blooms tend to follow ${TL.win[0]} to ${TL.win[1]} days later${s.since>=TL.win[0]&&s.since<=TL.win[1]?', so this is a likely window':''}.`:`${s.month}: ${ph}. ${s.ln?lTxt+' ':''}${SITE.season.note||''}`.trim();
   const mtxt=n.moonUpAtDusk?(n.set&&n.set<n.end?`moon sets ${fmtT(n.set)}`:'moon up all evening'):(n.rise&&n.rise<n.end?`moon rises ${fmtT(n.rise)}`:'moon down until after 2 AM');
   $('tDark').textContent=`Moon ${Math.round(n.ill.frac*100)}% lit, ${mtxt}.`+(n.cloud!=null?` Cloud about ${Math.round(n.cloud*100)}% after dark.`:' No cloud forecast for this night.');
   const parts=partsOf(c);
@@ -531,6 +547,13 @@ function render(){
     `<p class="status">${state.db||state.api?'No reports yet.':typeof claude==='undefined'?'Visitor reports are switched off in this preview.':'Reports appear here once you are signed in.'}</p>`;
 }
 
+function lunarText(day,s){const n=s.ln.n,good=Object.entries(LUNAR.nights).filter(([,v])=>v>=.7).map(([k])=>+k).sort((a,b)=>a-b),
+    W=LUNAR.what||'the display',gl=good.length>2&&good[good.length-1]-good[0]===good.length-1?`${ORD(good[0])} to ${ORD(good[good.length-1])}`:good.map(ORD).join(' and ');
+  if(s.lf>=.7)return`Tonight is the ${ORD(n)} night after the full moon, a main night for ${W}.`;
+  if(s.lf>=.2)return`Tonight is the ${ORD(n)} night after the full moon, when ${W} is usually smaller.`;
+  let nx=null;for(let k=1;k<=32&&!nx;k++){const d=addDays(day,k),L=lunarNight(d);if((LUNAR.nights[L.n]??0)>=.7)nx=d}
+  return`No ${W.replace(/^the /,'')} expected tonight: it comes on the ${gl} nights after the full moon${nx?` (next from ${sdf.format(DT(nx))})`:''}.`}
+
 /* ---- outlook page: week and year charts ---- */
 const sdf=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric'}),
   wdf=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'short'}),
@@ -542,9 +565,9 @@ const wxWord=r=>r.c>1.05?'better than typical weather':r.c<.95?'worse than typic
 function olRows(){const nk=nightKey();
   return Array.from({length:365},(_,k)=>{const d=addDays(nk,k),M=modelFor(d);
     const per=persistFor(d,M.model);
-    return{d,k,p:per?per.p:M.model,s:M.s.pct,since:M.s.since,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
+    return{d,k,p:per?per.p:M.model,s:M.s.pct,since:M.s.since,ln:M.s.ln?M.s.ln.n:null,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
 const nightName=r=>r.k===0?'Tonight':ldf.format(DT(r.d));
-const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)} chance of glow<br><span class="tm">Season ${P100(r.s)}, darkness ${P100(r.dk)} (moon ${P100(r.moon)} lit${r.cloud!=null?`, ${P100(r.cloud)} cloud`:''}), ${r.wx?wxWord(r):'typical weather assumed'}${r.since!=null?`, day ${r.since} after a big tide`:''}</span>`;
+const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)} chance of glow<br><span class="tm">Season ${P100(r.s)}, darkness ${P100(r.dk)} (moon ${P100(r.moon)} lit${r.cloud!=null?`, ${P100(r.cloud)} cloud`:''}), ${r.wx?wxWord(r):'typical weather assumed'}${r.since!=null?`, day ${r.since} after a big tide`:''}${r.ln!=null?`, ${ORD(r.ln)} night after the full moon`:''}</span>`;
 function showTip(box,html,x,y){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';t.setAttribute('aria-hidden','true');box.appendChild(t)}
   t.innerHTML=html;t.style.opacity=1;const W=box.clientWidth,tw=t.offsetWidth,th=t.offsetHeight;
   let left=x+14;if(left+tw>W-4)left=x-14-tw;if(left<4)left=Math.max(4,Math.min(W-tw-4,x-tw/2));
@@ -600,7 +623,7 @@ function yearChart(box,rows,bi,win){
 function renderOutlook(){
   const rows=olRows(),week=rows.slice(0,7),argmax=a=>a.reduce((b,r,i)=>r.p>a[b].p?i:b,0),bw=argmax(week),by=argmax(rows),win=bestWindow(rows);
   const wb=week[bw];
-  $('wkPeak').innerHTML=`Best night this week: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} chance of glow.`+(wb.p<.15?' It\'s the off season, so the odds stay low all week.':'');
+  $('wkPeak').innerHTML=`Best night this week: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} chance of glow.`+(wb.p<.15?(LUNAR&&!week.some(r=>(LUNAR.nights[r.ln]??0)>=.7)?` No main night for ${LUNAR.what||'the display'} falls in the next seven nights.`:' It\'s the off season, so the odds stay low all week.'):'');
   const yb=rows[by],wa=rows[win.a],wz=rows[win.b],sameMonth=wa.d.slice(0,7)===wz.d.slice(0,7);
   $('yrPeak').innerHTML=`Best night: <b>${esc(ldf.format(DT(yb.d)))}</b>, ${P100(yb.p)}. Best week: <b>${esc(mdf.format(DT(wa.d)))} to ${esc(sameMonth?wz.d.slice(8).replace(/^0/,''):mdf.format(DT(wz.d)))}, ${wz.d.slice(0,4)}</b>, averaging ${P100(win.avg)} (shaded on the chart).`;
   weekChart($('wkChart'),week,bw);yearChart($('yrChart'),rows,by,win);
