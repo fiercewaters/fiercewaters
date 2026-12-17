@@ -11,7 +11,7 @@ import { refreshSsc } from './ssc.js';
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
 // Locations with a forecast page, and the time zone that decides which night a report belongs to.
-const SITES = { 'brentwood-bay': 'America/Vancouver', 'tomales-bay': 'America/Los_Angeles', 'laguna-grande': 'America/Puerto_Rico', 'mosquito-bay': 'America/Puerto_Rico' };
+const SITES = { 'brentwood-bay': 'America/Vancouver', 'tomales-bay': 'America/Los_Angeles', 'laguna-grande': 'America/Puerto_Rico', 'mosquito-bay': 'America/Puerto_Rico', 'la-parguera': 'America/Puerto_Rico' };
 const DEFAULT_SITE = 'brentwood-bay';
 const siteOf = (v) => (typeof v === 'string' && Object.hasOwn(SITES, v) ? v : null);
 const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
