@@ -13,7 +13,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
 .wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
-header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:36px 0 18px}
+header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:36px 0 0}
+.water{display:block;width:100%;height:46px;margin-top:18px}
 h1,h2{font-family:Outfit,system-ui,sans-serif;margin:0}
 h1{font-size:clamp(30px,5vw,44px);line-height:1.05;text-shadow:0 0 24px rgba(92,225,230,.35)}
 .sub{color:var(--mut);margin:8px 0 0;max-width:60ch}
@@ -41,7 +42,15 @@ footer b{color:var(--ink)}
 <header><div class="wrap">
   <h1>Ocean Glow</h1>
   <p class="sub">Bioluminescence forecasts for places where the water glows. Pick a location for tonight's odds, the week ahead and the year at a glance.</p>
-</div></header>
+</div>
+  <svg class="water" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0d1a29"/><stop offset="1" stop-color="#0b131d"/></linearGradient>
+    <radialGradient id="sp"><stop offset="0" stop-color="#5ce1e6" stop-opacity=".95"/><stop offset="1" stop-color="#5ce1e6" stop-opacity="0"/></radialGradient></defs>
+    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14 V46 H0Z" fill="url(#wg)"/>
+    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14" fill="none" stroke="#5ce1e6" stroke-opacity=".35" stroke-width="1.5"/>
+    <circle cx="0" cy="20" r="3" fill="url(#sp)" opacity="0.35"/><circle cx="97" cy="35" r="5.7" fill="url(#sp)" opacity="0.48"/><circle cx="195" cy="28" r="8.4" fill="url(#sp)" opacity="0.61"/><circle cx="292" cy="21" r="11.1" fill="url(#sp)" opacity="0.74"/><circle cx="389" cy="36" r="3" fill="url(#sp)" opacity="0.87"/><circle cx="486" cy="29" r="5.7" fill="url(#sp)" opacity="0.35"/><circle cx="584" cy="22" r="8.4" fill="url(#sp)" opacity="0.48"/><circle cx="681" cy="37" r="11.1" fill="url(#sp)" opacity="0.61"/><circle cx="778" cy="30" r="3" fill="url(#sp)" opacity="0.74"/><circle cx="876" cy="23" r="5.7" fill="url(#sp)" opacity="0.87"/><circle cx="973" cy="38" r="8.4" fill="url(#sp)" opacity="0.35"/><circle cx="1070" cy="31" r="11.1" fill="url(#sp)" opacity="0.48"/><circle cx="1168" cy="24" r="3" fill="url(#sp)" opacity="0.61"/><circle cx="65" cy="39" r="5.7" fill="url(#sp)" opacity="0.74"/><circle cx="162" cy="32" r="8.4" fill="url(#sp)" opacity="0.87"/><circle cx="260" cy="25" r="11.1" fill="url(#sp)" opacity="0.35"/><circle cx="357" cy="40" r="3" fill="url(#sp)" opacity="0.48"/><circle cx="454" cy="33" r="5.7" fill="url(#sp)" opacity="0.61"/><circle cx="551" cy="26" r="8.4" fill="url(#sp)" opacity="0.74"/><circle cx="649" cy="41" r="11.1" fill="url(#sp)" opacity="0.87"/><circle cx="746" cy="34" r="3" fill="url(#sp)" opacity="0.35"/><circle cx="843" cy="27" r="5.7" fill="url(#sp)" opacity="0.48"/><circle cx="941" cy="20" r="8.4" fill="url(#sp)" opacity="0.61"/><circle cx="1038" cy="35" r="11.1" fill="url(#sp)" opacity="0.74"/><circle cx="1135" cy="28" r="3" fill="url(#sp)" opacity="0.87"/><circle cx="32" cy="21" r="5.7" fill="url(#sp)" opacity="0.35"/><circle cx="130" cy="36" r="8.4" fill="url(#sp)" opacity="0.48"/><circle cx="227" cy="29" r="11.1" fill="url(#sp)" opacity="0.61"/><circle cx="324" cy="22" r="3" fill="url(#sp)" opacity="0.74"/><circle cx="422" cy="37" r="5.7" fill="url(#sp)" opacity="0.87"/><circle cx="519" cy="30" r="8.4" fill="url(#sp)" opacity="0.35"/><circle cx="616" cy="23" r="11.1" fill="url(#sp)" opacity="0.48"/><circle cx="714" cy="38" r="3" fill="url(#sp)" opacity="0.61"/><circle cx="811" cy="31" r="5.7" fill="url(#sp)" opacity="0.74"/><circle cx="908" cy="24" r="8.4" fill="url(#sp)" opacity="0.87"/><circle cx="1006" cy="39" r="11.1" fill="url(#sp)" opacity="0.35"/><circle cx="1103" cy="32" r="3" fill="url(#sp)" opacity="0.48"/><circle cx="0" cy="25" r="5.7" fill="url(#sp)" opacity="0.61"/>
+  </svg>
+</header>
 <main class="wrap">
   <div id="map" role="region" aria-label="Map of forecast locations"></div>
   <p class="maphint">Hover over a pin for tonight's odds, and click it to open that forecast. Every location is also listed below.</p>
