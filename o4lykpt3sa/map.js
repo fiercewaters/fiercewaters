@@ -2,7 +2,9 @@
 const S=JSON.parse(document.getElementById('sites').textContent);
 // If the pins span more than half the globe, draw eastern ones west of the date line so the map centres on the Pacific.
 {const l=S.map(x=>x.lng);if(Math.max(...l)-Math.min(...l)>180)for(const x of S)if(x.lng>0)x.lng-=360}
-const touch=matchMedia('(hover: none)').matches;
+const touch=matchMedia('(hover: none), (pointer: coarse)').matches;
+// Remember the last touch, since some phones (iPhone Safari) report a tap's click as if it came from a mouse.
+let lastTouch=0;for(const ev of['touchstart','pointerdown'])addEventListener(ev,e=>{if(ev==='touchstart'||e.pointerType==='touch'||e.pointerType==='pen')lastTouch=Date.now()},{capture:true,passive:true});
 if(touch){const h=document.querySelector('.maphint');if(h)h.textContent='Tap a pin for tonight\u2019s odds and a link to that forecast. Every location is also listed below, by region.'}
 const zone=p=>p==null?'#93a6bb':p<.2?'#f0474f':p<.5?'#ffc93c':'#2ee08a';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -10,7 +12,7 @@ const odds={},marks={};
 const label=id=>{const o=odds[id];return !o?'Working out tonight\u2019s odds\u2026':o.seen?'Glow seen tonight':`Tonight: ${Math.round(o.p*100)}%`};
 const tip=x=>`<b>${esc(x.name)}</b><br><span style="color:#93a6bb">${esc(x.region)}</span><br>${label(x.id)}`;
 function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
-  if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`)}
+  if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a class="go" href="${x.id}/">Open the forecast \u203a</a>`)}
   for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}
   best()}
 const val=id=>odds[id]?(odds[id].seen?1:odds[id].p):null;
@@ -28,9 +30,9 @@ if(window.L){
   for(const x of S){const m=L.circleMarker([x.lat,x.lng],{radius:9,color:'#e9eff6',weight:2,fillColor:zone(null),fillOpacity:.95});
     // Mouse: hover shows the tooltip, click opens the page. Touch: a tap opens a popup with a link.
     m.bindTooltip(tip(x),{className:'glowtip',direction:'top',offset:[0,-10]});
-    m.bindPopup(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`,{className:'glowpop',closeButton:false});
+    m.bindPopup(tip(x)+`<br><a class="go" href="${x.id}/">Open the forecast \u203a</a>`,{className:'glowpop',closeButton:true,autoPanPadding:[20,20]});
     m.off('click',m._openPopup,m);
-    m.on('click',e=>{const pt=e.originalEvent&&e.originalEvent.pointerType;if(pt==='touch'||pt==='pen'||(!pt&&touch)){m.closeTooltip();m.openPopup()}else location.href=x.id+'/'});
+    m.on('click',e=>{const pt=e.originalEvent&&e.originalEvent.pointerType;if(pt==='touch'||pt==='pen'||touch||Date.now()-lastTouch<1500){m.closeTooltip();m.openPopup()}else location.href=x.id+'/'});
     m.addTo(map);marks[x.id]=m}
   // Pins closer than about 18 px (the three Puerto Rico bays when zoomed out) are fanned out in a small ring.
   // Each pin is drawn on a copy of the world that is in view, so pins stay put when the map wraps past the date line.
