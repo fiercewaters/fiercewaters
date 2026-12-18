@@ -78,3 +78,13 @@ jobs:
       - name: Set the key for the private report history
         if: env.SKIP == '0' && env.ADMIN_KEY != ''
         run: printf '%s' "$ADMIN_KEY" | npx wrangler secret put ADMIN_KEY
+
+      - name: Check the history key works
+        if: env.SKIP == '0' && env.ADMIN_KEY != ''
+        run: |
+          sleep 20
+          enc=$(node -e 'process.stdout.write(encodeURIComponent(process.env.ADMIN_KEY.trim()))')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $enc" "https://glow-reports.fiercewaters.workers.dev/admin/history?from=2999-01-01")
+          len=$(node -e 'process.stdout.write(String(process.env.ADMIN_KEY.length)+" characters, "+String(process.env.ADMIN_KEY.trim().length)+" after trimming")')
+          echo "History key check: HTTP $code (GitHub secret is $len)"
+          [ "$code" = "200" ]
