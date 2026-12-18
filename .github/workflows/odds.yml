@@ -1,0 +1,37 @@
+# Every hour: work out tonight's odds for every location and save them in o4lykpt3sa/odds.json,
+# so the list page and map show them at once instead of computing nearly 30 forecasts in the visitor's browser.
+name: Hourly odds
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: odds
+  cancel-in-progress: false
+
+jobs:
+  odds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the headless browser driver
+        run: npm install --no-save --no-audit --no-fund puppeteer-core@23
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - name: Work out the odds
+        run: node tools/odds.mjs https://oceanglow.net/o4lykpt3sa/ o4lykpt3sa/odds.json
+      - name: Save them
+        run: |
+          git config user.name "glow-odds-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add o4lykpt3sa/odds.json
+          git commit -q -m "Hourly odds" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done; exit 1
