@@ -1,5 +1,5 @@
-# One-off research pull: hourly wind and rain history for Tomales Bay from the Open-Meteo archive.
-# Run by hand from the Actions tab; the CSV is printed to the log.
+# One-off research pull: evening wind statistics from the Open-Meteo archive (2016-2026).
+# Prints percentiles of the 72-hour mean wind before an evening hour, for setting a location's calm thresholds.
 name: Open-Meteo archive pull
 
 on:
@@ -16,19 +16,29 @@ jobs:
   pull:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch hourly wind and precipitation
+      - name: Wind statistics
         run: |
-          curl -sSf --retry 4 -o om.json "https://archive-api.open-meteo.com/v1/archive?latitude=38.19&longitude=-122.91&start_date=2020-05-01&end_date=2026-12-06&hourly=wind_speed_10m,precipitation&wind_speed_unit=ms&timezone=America/Los_Angeles"
           python3 - <<'PY'
-          import json, csv
-          d = json.load(open('om.json'))
-          h = d['hourly']
-          with open('openmeteo_hourly_2020_2026.csv', 'w', newline='') as f:
-              w = csv.writer(f)
-              w.writerow(['time', 'wind_speed_10m', 'precipitation'])
-              for row in zip(h['time'], h['wind_speed_10m'], h['precipitation']):
-                  w.writerow(row)
-          print(len(h['time']), 'rows', h['time'][0], h['time'][-1], 'model', d.get('generationtime_ms'), d.get('elevation'))
+          import json, urllib.request, statistics
+          # name, lat, lng, time zone, evening hour, months (None = all)
+          SITES = [("udupi-mangaluru", 13.15, 74.76, "Asia/Kolkata", 20, None),
+                   ("udupi-mangaluru Oct-May", 13.15, 74.76, "Asia/Kolkata", 20, [10, 11, 12, 1, 2, 3, 4, 5]),
+                   ("puget-sound Jun-Sep", 47.845, -122.58, "America/Los_Angeles", 21, [6, 7, 8, 9]),
+                   ("puget-sound all", 47.845, -122.58, "America/Los_Angeles", 21, None)]
+          cache = {}
+          for name, la, lo, tz, hr, months in SITES:
+              key = (la, lo)
+              if key not in cache:
+                  u = (f"https://archive-api.open-meteo.com/v1/archive?latitude={la}&longitude={lo}&start_date=2016-01-01&end_date=2026-12-10"
+                       f"&hourly=wind_speed_10m&wind_speed_unit=ms&timezone={tz}")
+                  cache[key] = json.load(urllib.request.urlopen(u, timeout=120))["hourly"]
+              h = cache[key]; t, w = h["time"], h["wind_speed_10m"]
+              vals = []
+              for i, ts in enumerate(t):
+                  if int(ts[11:13]) != hr or i < 72: continue
+                  if months and int(ts[5:7]) not in months: continue
+                  win = [x for x in w[i - 72:i] if x is not None]
+                  if len(win) >= 60: vals.append(sum(win) / len(win))
+              q = statistics.quantiles(vals, n=20)
+              print(f"WINDSTAT {name}: n={len(vals)} p10={q[1]:.2f} p25={q[4]:.2f} p50={q[9]:.2f} p75={q[14]:.2f} p90={q[17]:.2f} p95={q[18]:.2f}")
           PY
-      - name: Print the CSV to the log (gzip + base64)
-        run: gzip -9c openmeteo_hourly_2020_2026.csv | base64 -w 76 | sed 's/^/OMB64 /'
