@@ -3,7 +3,7 @@ const S=JSON.parse(document.getElementById('sites').textContent);
 // If the pins span more than half the globe, draw eastern ones west of the date line so the map centres on the Pacific.
 {const l=S.map(x=>x.lng);if(Math.max(...l)-Math.min(...l)>180)for(const x of S)if(x.lng>0)x.lng-=360}
 const touch=matchMedia('(hover: none)').matches;
-if(touch){const h=document.querySelector('.maphint');if(h)h.textContent='Tap a pin for tonight\u2019s odds and a link to that forecast. Every location is also listed below.'}
+if(touch){const h=document.querySelector('.maphint');if(h)h.textContent='Tap a pin for tonight\u2019s odds and a link to that forecast. Every location is also listed below, by region.'}
 const zone=p=>p==null?'#93a6bb':p<.2?'#f0474f':p<.5?'#ffc93c':'#2ee08a';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const odds={},marks={};
@@ -11,7 +11,15 @@ const label=id=>{const o=odds[id];return !o?'Working out tonight\u2019s odds\u20
 const tip=x=>`<b>${esc(x.name)}</b><br><span style="color:#93a6bb">${esc(x.region)}</span><br>${label(x.id)}`;
 function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
   if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a href="${x.id}/">Open the forecast</a>`)}
-  for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}}
+  for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}
+  best()}
+const val=id=>odds[id]?(odds[id].seen?1:odds[id].p):null;
+// "Best tonight": the five locations most likely to glow, and the best odds in each region group.
+function best(){const known=S.filter(x=>val(x.id)!=null),el=document.getElementById('besttonight');
+  for(const g of document.querySelectorAll('details.group')){const v=[...g.querySelectorAll('.odds')].map(o=>val(o.dataset.id)).filter(x=>x!=null),b=g.querySelector('.gbest');
+    if(b&&v.length){const m=Math.max(...v);b.textContent=`best tonight ${Math.round(m*100)}%`;b.style.color=zone(m)}}
+  if(!el||!known.length)return;el.hidden=false;
+  el.querySelector('ol').innerHTML=known.sort((a,b)=>val(b.id)-val(a.id)).slice(0,5).map(x=>`<li><a href="${x.id}/"><b>${esc(x.name)}</b><span>${esc(x.region)}</span><i style="color:${zone(val(x.id))}">${odds[x.id].seen?'seen tonight':Math.round(val(x.id)*100)+'%'}</i></a></li>`).join('')+(known.length<S.length?`<li class="more">Still working out ${S.length-known.length} more…</li>`:'')}
 if(window.L){
   const map=window.glowMap=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
   // OpenStreetMap's own tiles (no key needed), darkened with a CSS filter to match the page.
@@ -30,18 +38,25 @@ if(window.L){
   function spread(){const pts=S.map(x=>({x,ll:L.latLng(x.lat,near(x.lng))})).map(o=>(o.pt=map.latLngToContainerPoint(o.ll),o)),used=new Set();
     for(const a of pts){if(used.has(a.x.id))continue;const g=pts.filter(b=>!used.has(b.x.id)&&b.pt.distanceTo(a.pt)<18);g.forEach(b=>used.add(b.x.id));
       if(g.length===1){marks[a.x.id].setLatLng(a.ll);continue}
-      const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length);
-      g.forEach((b,i)=>{const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(13*Math.cos(t),13*Math.sin(t)))))})}}
+      const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length),rr=Math.max(13,g.length*3.4);
+      g.forEach((b,i)=>{const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(rr*Math.cos(t),rr*Math.sin(t)))))})}}
   map.fitBounds(L.latLngBounds(S.map(x=>[x.lat,x.lng])).pad(.15),{maxZoom:6});spread();map.on('zoomend moveend',spread);
   map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
 }
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data.glow!=='string')return;const d=e.data;
   if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow);
-  if(d.wx!=='loading'&&frames[d.glow])done(d.glow)});
+  if(d.wx!=='loading'){final[d.glow]=odds[d.glow];if(frames[d.glow])done(d.glow)}});
+// Odds are worked out every hour and saved in odds.json, so they show at once. Any location missing from it,
+// or a file more than 3 hours old, is worked out here in the browser instead. ?live skips the file.
+const final=window.glowOdds={};
 const frames={},queue=S.map(s=>s.id);let running=0;
 function done(id){const f=frames[id];if(!f)return;clearTimeout(f.t);f.el.remove();delete frames[id];running--;next()}
-function next(){while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
+function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
   el.src=id+'/?embed=1';el.title='';el.tabIndex=-1;el.setAttribute('aria-hidden','true');el.style.cssText='position:absolute;width:1px;height:1px;left:-9999px;border:0';
   frames[id]={el,t:setTimeout(()=>done(id),20000)};running++;document.body.appendChild(el)}}
-next();
+const LIVE=new URLSearchParams(location.search).has('live');
+(LIVE?Promise.reject():Promise.race([fetch('odds.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()),new Promise((_,no)=>setTimeout(no,2500))]))
+  .then(j=>{if(!j||!j.sites||Date.now()-Date.parse(j.generated)>3*36e5)return;
+    for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};paint(id);const i=queue.indexOf(id);if(i>=0)queue.splice(i,1)}})
+  .catch(()=>{}).finally(next);
 })();
