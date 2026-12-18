@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"%3E%3Crect width="48" height="48" rx="10" fill="#0b131d"/%3E%3Cpath d="M5 33 C12 33 15 15 27 13 C37 11.5 44 18 42.5 25.5 C41 31.5 33 32 31 27 C29.6 23.5 32.5 21 35 22.5" fill="none" stroke="#5ce1e6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/%3E%3Cpath d="M5 40 C14 37 22 42 30 39 S40 37 44 39" fill="none" stroke="#5ce1e6" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/%3E%3Cpath d="M13 7.5 Q13 12 17.5 12 Q13 12 13 16.5 Q13 12 8.5 12 Q13 12 13 7.5Z" fill="#e9fbff"/%3E%3Cpath d="M20 2.4 Q20 5 22.6 5 Q20 5 20 7.6 Q20 5 17.4 5 Q20 5 20 2.4Z" fill="#e9fbff"/%3E%3Cpath d="M7 19.8 Q7 22 9.2 22 Q7 22 7 24.2 Q7 22 4.8 22 Q7 22 7 19.8Z" fill="#e9fbff"/%3E%3C/svg%3E">
 <title>Ocean Glow forecasts</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
@@ -12,6 +13,7 @@
 :root{color-scheme:dark;--bg:#0b131d;--card:#142234;--line:#22344a;--ink:#e9eff6;--mut:#93a6bb;--glow:#5ce1e6}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font:700 21px/1 Outfit,system-ui,sans-serif;letter-spacing:.01em}.brand:hover,.brand:focus-visible{color:var(--glow)}.logo{width:36px;height:36px;flex:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(92,225,230,.85)) drop-shadow(0 0 9px rgba(92,225,230,.45))}h1 .brand{font:inherit;gap:14px}h1 .logo{width:.95em;height:.95em}
 .wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,16px)}
 header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:36px 0 0}
 .water{display:block;width:100%;height:46px;margin-top:18px}
@@ -51,7 +53,7 @@ details.group ul{margin:0;padding:0 12px 12px}
 </head>
 <body>
 <header><div class="wrap">
-  <h1>Ocean Glow</h1>
+  <h1><a class="brand" href="./"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 33 C12 33 15 15 27 13 C37 11.5 44 18 42.5 25.5 C41 31.5 33 32 31 27 C29.6 23.5 32.5 21 35 22.5" fill="none" stroke="#5ce1e6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 40 C14 37 22 42 30 39 S40 37 44 39" fill="none" stroke="#5ce1e6" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/><path d="M13 7.5 Q13 12 17.5 12 Q13 12 13 16.5 Q13 12 8.5 12 Q13 12 13 7.5Z" fill="#e9fbff"/><path d="M20 2.4 Q20 5 22.6 5 Q20 5 20 7.6 Q20 5 17.4 5 Q20 5 20 2.4Z" fill="#e9fbff"/><path d="M7 19.8 Q7 22 9.2 22 Q7 22 7 24.2 Q7 22 4.8 22 Q7 22 7 19.8Z" fill="#e9fbff"/></svg><span>Ocean Glow</span></a></h1>
   <p class="sub">Bioluminescence forecasts for places where the water glows. Pick a location for tonight's odds, the week ahead and the year at a glance.</p>
 </div>
   <svg class="water" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
