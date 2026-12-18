@@ -11,8 +11,10 @@ export async function adminHistory(req, url, env, sites) {
   const h = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
   if (!env.ADMIN_KEY) return json({ error: 'The history is switched off until the ADMIN_KEY secret is set.' }, 503, h);
   const auth = req.headers.get('Authorization') || '';
-  const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!(await sameKey(given, env.ADMIN_KEY))) {
+  // The page sends the key URI-encoded, so keys with any character fit in a header.
+  let given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  try { given = decodeURIComponent(given); } catch { /* sent as is */ }
+  if (!(await sameKey(tidy(given), tidy(env.ADMIN_KEY)))) {
     await new Promise((r) => setTimeout(r, 500)); // slows down guessing
     return json({ error: 'Wrong key.' }, 401, h);
   }
@@ -26,6 +28,10 @@ export async function adminHistory(req, url, env, sites) {
   ).bind(sq, from, to).all();
   return json({ site: sq || 'all', from, to, count: results.length, truncated: results.length === MAX_ROWS, reports: results }, 200, h);
 }
+
+// Keys are compared after trimming spaces and line breaks (a pasted secret often ends in one), and with
+// phone "smart" quotes and dashes turned back into plain ones.
+const tidy = (k) => String(k).normalize('NFC').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').trim();
 
 // Compares two strings without leaking how many characters match.
 async function sameKey(a, b) {
@@ -72,8 +78,8 @@ const LABELS=['None seen','Faint sparks','A few flashes','Clear glow','Bright','
 $('key').value=sessionStorage.getItem('glowAdminKey')||'';let rows=[];
 $('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessionStorage.setItem('glowAdminKey',k);
   const q=new URLSearchParams({site:$('site').value,from:$('from').value,to:$('to').value});$('msg').textContent='Loading…';
-  try{const r=await fetch('/admin/history?'+q,{headers:{Authorization:'Bearer '+k},cache:'no-store'}),j=await r.json();
-    if(!r.ok){$('msg').textContent=j.error||('Error '+r.status);$('out').innerHTML='';rows=[];$('csv').disabled=true;return}
+  try{const r=await fetch('/admin/history?'+q,{headers:{Authorization:'Bearer '+encodeURIComponent(k)},cache:'no-store'}),j=await r.json();
+    if(!r.ok){$('msg').textContent=(j.error||('Error '+r.status))+(r.status===401?' You typed '+k.length+' characters.':'');$('out').innerHTML='';rows=[];$('csv').disabled=true;return}
     rows=j.reports;$('csv').disabled=!rows.length;
     const by={};for(const x of rows)(by[x.site]||=[]).push(x.score);
     $('msg').textContent=j.count+' report'+(j.count===1?'':'s')+(j.truncated?' (first '+j.count+' only; narrow the dates)':'')+'. '+Object.entries(by).map(([s,a])=>s+': '+a.length).join(', ');

@@ -38,3 +38,11 @@ lastSql = ''; j = await (await get(`/reports?site=brentwood-bay&night=${back(30)
 assert.equal(lastSql, ''); assert.deepEqual(j.reports, []);
 lastSql = ''; await get(`/reports?site=brentwood-bay&night=2020-01-01`); assert.equal(lastSql, '');
 console.log('admin tests passed');
+// A secret saved with a trailing line break, and a key typed with phone smart quotes, still match.
+{ const env = { ADMIN_KEY: "it's-a-key\n" };
+  assert.equal((await get('/admin/history', { Authorization: 'Bearer ' + encodeURIComponent('it\u2019s-a-key') }, env)).status, 200);
+  assert.equal((await get('/admin/history', { Authorization: 'Bearer its-a-key' }, env)).status, 401); }
+console.log('admin key tidy tests passed');
+{ const env = { ADMIN_KEY: 'p%ss é' };
+  assert.equal((await get('/admin/history', { Authorization: 'Bearer ' + encodeURIComponent('p%ss é') }, env)).status, 200); }
+console.log('admin key encoding tests passed');
