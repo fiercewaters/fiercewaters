@@ -14,7 +14,8 @@ const tip=x=>`<b>${esc(x.name)}</b><br><span style="color:#93a6bb">${esc(x.regio
 function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
   if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a class="go" href="${x.id}/">Open the forecast \u203a</a>`)}
   for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}
-  best()}
+  best();reSpread()}
+let reSpread=()=>{};
 const val=id=>odds[id]?(odds[id].seen?1:odds[id].p):null;
 // "Best tonight": the five locations most likely to glow, and the best odds in each region group.
 function best(){const known=S.filter(x=>val(x.id)!=null),el=document.getElementById('besttonight');
@@ -37,11 +38,25 @@ if(window.L){
   // Pins closer than about 18 px (the three Puerto Rico bays when zoomed out) are fanned out in a small ring.
   // Each pin is drawn on a copy of the world that is in view, so pins stay put when the map wraps past the date line.
   const near=lng=>{const bd=map.getBounds();if(bd.getWest()<=lng&&lng<=bd.getEast())return lng;for(const k of[360,-360,720,-720])if(bd.getWest()<=lng+k&&lng+k<=bd.getEast())return lng+k;return lng};
-  function spread(){const pts=S.map(x=>({x,ll:L.latLng(x.lat,near(x.lng))})).map(o=>(o.pt=map.latLngToContainerPoint(o.ll),o)),used=new Set();
-    for(const a of pts){if(used.has(a.x.id))continue;const g=pts.filter(b=>!used.has(b.x.id)&&b.pt.distanceTo(a.pt)<18);g.forEach(b=>used.add(b.x.id));
-      if(g.length===1){marks[a.x.id].setLatLng(a.ll);continue}
-      const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length),rr=Math.max(13,g.length*3.4);
-      g.forEach((b,i)=>{const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(rr*Math.cos(t),rr*Math.sin(t)))))})}}
+  // Pins that would overlap are grouped (pins within 22 px of each other, chained). Two or three are fanned out in a
+  // small ring. Four or more become one numbered bubble, coloured by the best odds in it; clicking it zooms in.
+  const clusters=L.layerGroup().addTo(map),small=innerWidth<600;
+  function spread(){const pts=S.map(x=>({x,ll:L.latLng(x.lat,near(x.lng))})).map(o=>(o.pt=map.latLngToContainerPoint(o.ll),o)),used=new Set(),R=small?26:22;
+    clusters.clearLayers();
+    for(const a of pts){if(used.has(a.x.id))continue;const g=[a];used.add(a.x.id);
+      for(let k=0;k<g.length;k++)for(const b of pts)if(!used.has(b.x.id)&&b.pt.distanceTo(g[k].pt)<R){used.add(b.x.id);g.push(b)}
+      const show=b=>{const m=marks[b.x.id];if(!map.hasLayer(m))m.addTo(map)};
+      if(g.length===1){show(a);marks[a.x.id].setLatLng(a.ll);continue}
+      const c=g.reduce((s,b)=>s.add(b.pt),L.point(0,0)).divideBy(g.length);
+      if(g.length<=3||map.getZoom()>=map.getMaxZoom()){const rr=Math.max(13,g.length*3.4);
+        g.forEach((b,i)=>{show(b);const t=2*Math.PI*i/g.length-Math.PI/2;marks[b.x.id].setLatLng(map.containerPointToLatLng(c.add(L.point(rr*Math.cos(t),rr*Math.sin(t)))))});continue}
+      g.forEach(b=>{const m=marks[b.x.id];m.closePopup();m.closeTooltip();map.removeLayer(m)});
+      const vs=g.map(b=>val(b.x.id)).filter(v=>v!=null),top=vs.length?Math.max(...vs):null;
+      const cm=L.marker(map.containerPointToLatLng(c),{icon:L.divIcon({className:'',html:`<div class="clu" style="background:${zone(top)}">${g.length}</div>`,iconSize:[34,34],iconAnchor:[17,17]}),keyboard:true,title:''});
+      cm.bindTooltip(`<b>${g.length} locations</b><br>${g.map(b=>esc(b.x.name)).slice(0,6).join('<br>')}${g.length>6?'<br>\u2026':''}${top!=null?`<br>Best tonight: ${Math.round(top*100)}%`:''}<br><span style="color:#93a6bb">${touch?'Tap':'Click'} to zoom in</span>`,{className:'glowtip',direction:'top',offset:[0,-16]});
+      cm.on('click',()=>{cm.closeTooltip();map.fitBounds(L.latLngBounds(g.map(b=>b.ll)).pad(.4),{maxZoom:Math.max(map.getZoom()+2,6)})});
+      cm.addTo(clusters)}}
+  reSpread=spread;
   map.fitBounds(L.latLngBounds(S.map(x=>[x.lat,x.lng])).pad(.15),{maxZoom:6});spread();map.on('zoomend moveend',spread);
   map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
 }
