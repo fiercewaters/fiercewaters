@@ -489,18 +489,19 @@ function weigh(reps,modelP,ctx){
     return{...r,w:clamp(w,0,1.2),why}})}
 function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,r)=>s+r.w*r.score,0)/W/5,W}:{p:null,W:0}}
 /* ---- recent sightings: glow seen one night makes the next few nights likelier ----
-   A night's reports give seen (1) or nothing seen (0). Later nights blend toward that:
-   p = w*obs + (1-w)*model, with w = w0 on the next night, halving every `half` days, ignored after `days` days. */
-const PERSIST={w0:.7,half:1.5,days:5,...(SITE.persist||{})};
+   A night's reports give a glow level q from their scores (0 none, 1 faint ... 5 brilliant, see QUAL).
+   Later nights blend toward it: p = w*q + (1-w)*model, with w = w0 on the next night, halving every `half`
+   days, ignored after `days` days, and scaled down when the reports add up to less than `full` full-weight reports. */
+const PERSIST={w0:.7,half:1.5,days:5,full:2,...(SITE.persist||{})},QUAL=[0,.15,.4,.65,.85,1];
 function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d);
   const rs=weigh(reps,M.model,{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
   const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
-  return{d,seen:Ws>=W/2,best,n:rs.length}}
+  return{d,seen:Ws>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
 function obsFor(d){const nk=nightKey();return nightObs(d,d===nk&&!state.demo&&state.live.length?state.live.filter(r=>r.night===d):d===nk&&state.demo?state.demo:state.past[d])}
 const dayGap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 function persistFor(d,model){const nk=nightKey();
   for(let g=1;g<=PERSIST.days;g++){const o=addDays(d,-g);if(o>nk)continue;const ob=obsFor(o);
-    if(ob){const w=PERSIST.w0*Math.pow(.5,(g-1)/PERSIST.half);return{p:w*(ob.seen?1:0)+(1-w)*model,w,gap:g,ob}}}
+    if(ob){const w=PERSIST.w0*Math.pow(.5,(g-1)/PERSIST.half)*Math.min(1,ob.W/PERSIST.full);return{p:w*ob.q+(1-w)*model,w,gap:g,ob}}}
   return null}
 
 /* ---- state ---- */
@@ -550,8 +551,8 @@ function render(){
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
-  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
-  {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);if(ob)rec.push(`${g===0?'tonight':g===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
+  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.p>M.model?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
+  {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'tonight':ago===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
    $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
   const facts=VH?[['Sunset',fmtT(n.sunset)],['Best hours',`${fmtT(n.v0)} to ${fmtT(n.v1)}${VH.from<12?` (early ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit throughout']]:n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
   if(n.cloud!=null)facts.push([VH?'Cloud in those hours':'Cloud after dark',`${Math.round(n.cloud*100)}%`]);
