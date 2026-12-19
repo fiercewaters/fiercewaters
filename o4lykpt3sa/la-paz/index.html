@@ -188,7 +188,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <p><b>Darkness.</b> Calculated for La Paz from the sun and moon: how bright the moon is, whether it is up between nautical dusk and 2 AM, and how much cloud covers it on nights with a forecast.</p>
       <p><b>Conditions.</b> Four inputs: light winds over the 3 days before dark (35 points), weather while you watch (30), no heavy rain in the last 3 days (20) and recent sunshine (15). In summer a southwest breeze, the Coromuel, blows most evenings, and on its strongest days the surf churns sand and scatters the glow. In winter, north winds can reach 12 m/s. Rain is rare here, but late-summer storms can dump heavy rain and muddy runoff. The wind and rain levels were set from 2016 to 2026 weather records for the bay (Open-Meteo) and will be tuned as sightings come in. Moonlight is the biggest factor on any given night, and it is handled separately. <span class="refs"><a href="https://www.scielo.org.mx/pdf/ciemar/v33n3/v33n3a5.pdf" target="_blank" rel="noopener">Source: Obeso-Nieblas et al. 2007, Ciencias Marinas</a> · <a href="https://gringogazette.com/?p=37668" target="_blank" rel="noopener">Source: Gringo Gazette</a></span></p>
       <p><b>Reported observations.</b> Each report is weighted before it counts. Reports from outside the water don't count, reports sent before dark count less, and a rating far from what other people saw tonight, or far from what the season and moon allow, is down-weighted rather than thrown away. One report per person per night; sending again replaces your last one. A written description is read by Claude, which flags jokes and impossible claims.</p>
-      <p><b>Tonight overall.</b> Season multiplied by darkness, nudged up or down when conditions are better or worse than a typical week, then blended with the filtered reports as more people report.</p>
+      <p><b>Tonight overall.</b> The chance of a good display: glow bright enough to be worth the trip (a clear glow or better), not just a few faint sparks. Season multiplied by darkness, nudged up or down when conditions are better or worse than a typical week, then blended with the filtered reports as more people report.</p>
     </details>
     <details><summary>Where to look</summary>
       <p>El Tecolote and El Saltito, about 30 km north of La Paz past Balandra, are the usual spots: dark, with the city lights behind the hills. El Saltito's road isn't fully paved. Night tours also leave from La Paz. Moonlight washes the glow out, so nights near new moon, or before the moon rises, are best. <span class="refs"><a href="https://www.posta.com.mx/bcs/el-saltito-una-playa-ideal-para-ver-bioluminiscencia-en-bcs/vl2020618" target="_blank" rel="noopener">Source: Posta BCS: El Saltito</a> · <a href="https://www.posta.com.mx/bcs/cuando-ver-la-bioluminiscencia-en-playas-de-baja-california-sur/vl2019146" target="_blank" rel="noopener">Source: Posta BCS, 2025</a></span></p>
@@ -198,7 +198,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 <main class="wrap" id="outlook">
   <section class="band">
     <h2>The week ahead</h2>
-    <p class="sub">The chance of seeing glow on each of the next seven nights, from the weather forecast, the moon and the season. Tap or hover over a night for the details.</p>
+    <p class="sub">The chance of a good display on each of the next seven nights, from the weather forecast, the moon and the season. Tap or hover over a night for the details.</p>
     <p class="peak" id="wkPeak"></p>
     <div class="chart" id="wkChart"></div>
     <details><summary>Show the numbers</summary><div class="tblw" id="wkTable"></div></details>
@@ -454,7 +454,7 @@ function condText(parts){const live=parts.filter(p=>LIVE_SRC.has(p.src)&&p.k in 
   const words=WORDS;
   const top=live.map(p=>({p,d:(p.s-.5)*p.w})).filter(x=>Math.abs(x.d)>1.5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2).map(x=>words[x.p.k][x.d>0?1:0]);
   return(top.length?top.join(' and ').replace(/^./,ch=>ch.toUpperCase())+'.':'Weather close to typical.')+(parts.some(p=>p.src==='Estimated from air')?` Water temperature is estimated from recent air temperature, since nothing measures ${SITE.water} live.`:parts.some(p=>p.src==='Model, Salish Sea')?' Water inputs come from the SalishSeaCast model (UBC) where it is current, compared with the model\'s own normals.':parts.some(p=>p.src==='Estimated from ferry')?` Water temperature is estimated from ${SITE.obsFerry||'the ferry'}; the other water inputs sit at normal for the date.`:SITE.factors.some(f=>['temp','chl','diatom'].includes(f.k))?' Water inputs sit at normal for the date until live data is connected.':'')}
-function modelFor(day){const n=night(day),s=season(day),c=conditions(day,n);return{n,s,c,model:clamp(s.pct*(0.3+0.7*n.pct)*c.mult)}}
+function modelFor(day){const n=night(day),s=season(day),c=conditions(day,n);return{n,s,c,model:clamp(s.pct*(0.15+0.85*n.pct)*c.mult)}}
 
 /* ---- gauge ---- */
 const zone=p=>p<.2?'var(--red)':p<.5?'var(--yel)':'var(--grn)';
@@ -487,16 +487,17 @@ function weigh(reps,modelP,ctx){
     const sv=r.screen&&r.screen.verdict;
     if(sv==='plausible'){w*=1.2;why.push('description checks out')}else if(sv==='implausible'){w*=.3;why.push('description doesn\'t add up')}else if(sv==='abusive'){w=0;why.push('description flagged, not counted')}
     return{...r,w:clamp(w,0,1.2),why}})}
-function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,r)=>s+r.w*r.score,0)/W/5,W}:{p:null,W:0}}
+function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,r)=>s+r.w*QUAL[r.score],0)/W,W}:{p:null,W:0}}
 /* ---- recent sightings: glow seen one night makes the next few nights likelier ----
    A night's reports give a glow level q from their scores (0 none, 1 faint ... 5 brilliant, see QUAL).
    Later nights blend toward it: p = w*q + (1-w)*model, with w = w0 on the next night, halving every `half`
    days, ignored after `days` days, and scaled down when the reports add up to less than `full` full-weight reports. */
-const PERSIST={w0:.7,half:1.5,days:5,full:2,...(SITE.persist||{})},QUAL=[0,.15,.4,.65,.85,1];
+const PERSIST={w0:.7,half:1.5,days:5,full:2,...(SITE.persist||{})},QUAL=[0,.05,.25,.7,.9,1]; // how far each report score counts as a good display (3 = clear glow)
 function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d);
   const rs=weigh(reps,M.model,{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
   const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
-  return{d,seen:Ws>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
+  const Wg=rs.filter(r=>r.score>=3).reduce((a,r)=>a+r.w,0);
+  return{d,seen:Ws>=W/2,good:Wg>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
 function obsFor(d){const nk=nightKey();return nightObs(d,d===nk&&!state.demo&&state.live.length?state.live.filter(r=>r.night===d):d===nk&&state.demo?state.demo:state.past[d])}
 const dayGap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 function persistFor(d,model){const nk=nightKey();
@@ -537,17 +538,17 @@ function render(){
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
   const rs=weigh(pool,TN.model,{today,sunset:TN.n.sunset});
   const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // before noon the reports are last night's: only persistence carries them into tonight
-  const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.seen);
+  const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.good);
   let overall=base;
   if(blend&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
   if(seenNow)overall=1;
-  gauge($('gAll'),overall,{label:'Tonight overall',text:seenNow?'Seen tonight':null});
+  gauge($('gAll'),overall,{label:'Chance of a good display tonight',text:seenNow?'Good glow seen':null});
   // Inside the location map: tell the map page tonight's overall odds.
   if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState,rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
-  $('verdict').textContent=seenNow?`${dayName}: glow has been seen`:`${dayName}: `+(overall>=.6?'good odds of glow':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a long shot':'glow is unlikely');
+  $('verdict').textContent=seenNow?`${dayName}: a good display has been seen`:`${dayName}: `+(overall>=.6?'a good display is likely':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a good display is a long shot':'a good display is unlikely');
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
@@ -603,7 +604,7 @@ function olRows(){const nk=nightKey();
     const per=persistFor(d,M.model);
     return{d,k,p:per?per.p:M.model,s:M.s.pct,since:M.s.since,ln:M.s.ln?M.s.ln.n:null,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
 const nightName=r=>r.k===0?'Tonight':ldf.format(DT(r.d));
-const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)} chance of glow<br><span class="tm">Season ${P100(r.s)}, darkness ${P100(r.dk)} (moon ${P100(r.moon)} lit${r.cloud!=null?`, ${P100(r.cloud)} cloud`:''}), ${r.wx?wxWord(r):'typical weather assumed'}${r.since!=null?`, day ${r.since} after a big tide`:''}${r.ln!=null?`, ${ORD(r.ln)} night after the full moon`:''}</span>`;
+const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)} chance of a good display<br><span class="tm">Season ${P100(r.s)}, darkness ${P100(r.dk)} (moon ${P100(r.moon)} lit${r.cloud!=null?`, ${P100(r.cloud)} cloud`:''}), ${r.wx?wxWord(r):'typical weather assumed'}${r.since!=null?`, day ${r.since} after a big tide`:''}${r.ln!=null?`, ${ORD(r.ln)} night after the full moon`:''}</span>`;
 function showTip(box,html,x,y){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';t.setAttribute('aria-hidden','true');box.appendChild(t)}
   t.innerHTML=html;t.style.opacity=1;const W=box.clientWidth,tw=t.offsetWidth,th=t.offsetHeight;
   let left=x+14;if(left+tw>W-4)left=x-14-tw;if(left<4)left=Math.max(4,Math.min(W-tw-4,x-tw/2));
@@ -621,7 +622,7 @@ function weekChart(box,rows,bi){
     if(i===bi)g+=`<text x="${cx.toFixed(1)}" y="${(y-9).toFixed(1)}" text-anchor="middle" class="pk">Best</text>`;
     g+=`<text x="${cx.toFixed(1)}" y="${base+19}" text-anchor="middle" class="ax">${r.k===0?'Tonight':wdf.format(DT(r.d))}</text><text x="${cx.toFixed(1)}" y="${base+38}" text-anchor="middle" class="axv">${P100(r.p)}</text>`;
     g+=`<rect class="hit" data-i="${i}" x="${(m.l+band*i).toFixed(1)}" y="${m.t}" width="${band.toFixed(1)}" height="${ih+m.b}" fill="transparent"/>`});
-  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" tabindex="0" aria-label="Bar chart of the chance of glow for the next seven nights. Best is ${esc(nightName(rows[bi]))} at ${P100(rows[bi].p)}. The numbers are also in the table below.">${g}</svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" tabindex="0" aria-label="Bar chart of the chance of a good display for the next seven nights. Best is ${esc(nightName(rows[bi]))} at ${P100(rows[bi].p)}. The numbers are also in the table below.">${g}</svg>`;
   const svg=box.firstChild;let cur=-1;
   const set=i=>{cur=i;svg.querySelectorAll('.bar').forEach(b=>b.setAttribute('opacity',+b.dataset.i===i||(i<0&&+b.dataset.i===bi)?1:.6));
     if(i<0)return hideTip(box);const r=rows[i],sx=box.clientWidth/w;showTip(box,tipHtml(r),(m.l+band*(i+.5))*sx+6,Y(r.p)*sx+8)};
@@ -645,7 +646,7 @@ function yearChart(box,rows,bi,win){
   g+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="var(--glow)" stroke="var(--bg2)" stroke-width="2"/><text x="${px.toFixed(1)}" y="${Math.max(13,py-12).toFixed(1)}" text-anchor="${anc}" class="pk">${esc(lab)}</text>`;
   g+=`<g class="hov" style="display:none"><line y1="${m.t}" y2="${m.t+ih}" stroke="var(--mut)" stroke-width="1"/><circle r="5" fill="var(--ink)" stroke="var(--bg2)" stroke-width="2"/></g>`;
   g+=`<rect class="hit" x="${m.l}" y="0" width="${iw}" height="${h}" fill="transparent"/>`;
-  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" tabindex="0" aria-label="Line chart of the chance of glow on every night for the next year. Highest on ${esc(ldf.format(DT(rows[bi].d)))} at ${P100(rows[bi].p)}. A monthly summary is in the table below.">${g}</svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" tabindex="0" aria-label="Line chart of the chance of a good display on every night for the next year. Highest on ${esc(ldf.format(DT(rows[bi].d)))} at ${P100(rows[bi].p)}. A monthly summary is in the table below.">${g}</svg>`;
   const svg=box.firstChild,hov=svg.querySelector('.hov');let cur=-1;
   const set=i=>{cur=i;if(i<0){hov.style.display='none';return hideTip(box)}
     const r=rows[i],x=X(i),y=Y(r.p);hov.style.display='';hov.querySelector('line').setAttribute('x1',x);hov.querySelector('line').setAttribute('x2',x);
@@ -659,7 +660,7 @@ function yearChart(box,rows,bi,win){
 function renderOutlook(){
   const rows=olRows(),week=rows.slice(0,7),argmax=a=>a.reduce((b,r,i)=>r.p>a[b].p?i:b,0),bw=argmax(week),by=argmax(rows),win=bestWindow(rows);
   const wb=week[bw];
-  $('wkPeak').innerHTML=`Best night this week: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} chance of glow.`+(wb.p<.15?(LUNAR&&!week.some(r=>(LUNAR.nights[r.ln]??0)>=.7)?` No main night for ${LUNAR.what||'the display'} falls in the next seven nights.`:' It\'s the off season, so the odds stay low all week.'):'');
+  $('wkPeak').innerHTML=`Best night this week: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} chance of a good display.`+(wb.p<.15?(LUNAR&&!week.some(r=>(LUNAR.nights[r.ln]??0)>=.7)?` No main night for ${LUNAR.what||'the display'} falls in the next seven nights.`:' It\'s the off season, so the odds stay low all week.'):'');
   const yb=rows[by],wa=rows[win.a],wz=rows[win.b],sameMonth=wa.d.slice(0,7)===wz.d.slice(0,7);
   $('yrPeak').innerHTML=`Best night: <b>${esc(ldf.format(DT(yb.d)))}</b>, ${P100(yb.p)}. Best week: <b>${esc(mdf.format(DT(wa.d)))} to ${esc(sameMonth?wz.d.slice(8).replace(/^0/,''):mdf.format(DT(wz.d)))}, ${wz.d.slice(0,4)}</b>, averaging ${P100(win.avg)} (shaded on the chart).`;
   weekChart($('wkChart'),week,bw);yearChart($('yrChart'),rows,by,win);
