@@ -61,11 +61,13 @@ if(window.L){
   map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());
 }
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data.glow!=='string')return;const d=e.data;
-  if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow);
-  if(d.wx!=='loading'){final[d.glow]=odds[d.glow];if(frames[d.glow])done(d.glow)}});
-// Odds are worked out every hour and saved in odds.json, so they show at once. Any location missing from it,
-// or a file more than 3 hours old, is worked out here in the browser instead. ?live skips the file.
-const final=window.glowOdds={};
+  if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;
+  if(!((d.wx==='loading'||d.rep===false)&&fromFile[d.glow])){odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow)}
+  if(d.wx!=='loading'&&d.rep!==false){final[d.glow]=odds[d.glow];if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
+// Odds are worked out every hour and saved in odds.json, so they show at once. Every location is then worked
+// out again here in the browser and updated, so the map always agrees with the forecast pages. A file more
+// than 3 hours old is ignored. ?live skips the file.
+const final=window.glowOdds={},fromFile={};
 const frames={},queue=S.map(s=>s.id);let running=0;
 function done(id){const f=frames[id];if(!f)return;clearTimeout(f.t);f.el.remove();delete frames[id];running--;next()}
 function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
@@ -74,6 +76,7 @@ function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&
 const LIVE=new URLSearchParams(location.search).has('live');
 (LIVE?Promise.reject():Promise.race([fetch('odds.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()),new Promise((_,no)=>setTimeout(no,2500))]))
   .then(j=>{if(!j||!j.sites||Date.now()-Date.parse(j.generated)>3*36e5)return;
-    for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};paint(id);const i=queue.indexOf(id);if(i>=0)queue.splice(i,1)}})
+    for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};fromFile[id]=1;paint(id)}
+    queue.sort((a,b)=>(fromFile[a]||0)-(fromFile[b]||0))})
   .catch(()=>{}).finally(next);
 })();
