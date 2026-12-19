@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Contact Ocean Glow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b131d;--card:#142234;--line:#22344a;--ink:#e9eff6;--mut:#93a6bb;--glow:#5ce1e6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(4vw,16px)}header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:36px 0 22px}
+h1{font:800 clamp(28px,5vw,40px)/1.1 Outfit,system-ui,sans-serif;margin:0;text-shadow:0 0 24px rgba(92,225,230,.35)}.sub{color:var(--mut);margin:8px 0 0}
+a{color:var(--glow)}form{display:grid;gap:14px;margin-top:8px}label{display:grid;gap:6px;font-weight:600}label small{color:var(--mut);font-weight:400}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+textarea{min-height:160px;resize:vertical}input:focus,textarea:focus{outline:2px solid var(--glow);outline-offset:1px}
+button{font:600 16px Figtree,system-ui,sans-serif;background:var(--glow);color:#0b131d;border:0;border-radius:999px;padding:11px 22px;justify-self:start;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}#status{color:var(--mut);min-height:1.5em;margin:0}#status.ok{color:#2ee08a}#status.err{color:#f0a0a4}
+footer{color:var(--mut);font-size:13px;margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line)}
+</style></head><body>
+<header><div class="wrap"><h1>Contact</h1><p class="sub">Questions, corrections, a sighting to share, or a place you'd like to see covered. Messages are read by the person who runs this site.</p></div></header>
+<main class="wrap">
+<form id="f">
+  <label>Message<textarea id="msg" maxlength="2000" required></textarea></label>
+  <label>Your name <small>optional</small><input id="name" maxlength="100" autocomplete="name"></label>
+  <label>Your email <small>optional, only if you'd like a reply</small><input id="reply" type="email" maxlength="200" autocomplete="email"></label>
+  <div id="ts"></div>
+  <button id="send">Send message</button>
+  <p id="status" role="status"></p>
+</form>
+<footer><a href="./">Back to all locations</a></footer>
+</main>
+<script>
+const API='https://glow-reports.fiercewaters.workers.dev',KEY='0x4AAAAAAGU1WDGC_8-8xND-',$=id=>document.getElementById(id);
+const from=new URLSearchParams(location.search).get('from')||'';
+if(/^[a-z0-9-]{1,64}$/.test(from))document.querySelector('footer').insertAdjacentHTML('afterbegin',`<a href="${from}/">Back to the forecast</a> · `);
+let ts=null;
+if(KEY){window.onTs=()=>{try{ts=turnstile.render('#ts',{sitekey:KEY,theme:'dark',appearance:'interaction-only',action:'contact'})}catch(e){}};
+  const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTs&render=explicit';sc.async=true;document.head.appendChild(sc)}
+const token=()=>{try{return window.turnstile&&ts!=null?turnstile.getResponse(ts)||'':''}catch(e){return''}};
+$('f').onsubmit=async e=>{e.preventDefault();const st=$('status');st.className='';
+  if(!API){st.textContent='The contact form isn’t connected in this preview.';return}
+  $('send').disabled=true;let t='';
+  if(KEY){for(let i=0;i<20&&!(t=token());i++){st.textContent='Checking you’re not a robot…';await new Promise(f=>setTimeout(f,300))}}
+  st.textContent='Sending…';
+  try{const r=await fetch(API+'/contact',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({message:$('msg').value,name:$('name').value,replyTo:$('reply').value,page:/^[a-z0-9-]{1,64}$/.test(from)?from:'',token:t})}),j=await r.json().catch(()=>({}));
+    if(r.ok){st.className='ok';st.textContent='Thanks, your message was sent.';$('f').reset()}else{st.className='err';st.textContent=j.error||'Something went wrong. Please try again.'}}
+  catch(err){st.className='err';st.textContent='Couldn’t reach the server. Please try again in a moment.'}
+  $('send').disabled=false;try{if(window.turnstile&&ts!=null)turnstile.reset(ts)}catch(e){}};
+</script></body></html>
