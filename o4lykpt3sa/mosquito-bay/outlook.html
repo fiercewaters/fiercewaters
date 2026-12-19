@@ -536,14 +536,14 @@ function render(){
   const day=state.day,M=modelFor(day),n=M.n,s=M.s,c=M.c,nk=nightKey(),TN=nk===day?M:modelFor(nk);
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
   const rs=weigh(pool,TN.model,{today,sunset:TN.n.sunset});
-  const ix=index(rs),showRep=day===nk||day===today;
+  const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // before noon the reports are last night's: only persistence carries them into tonight
   const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.seen);
   let overall=base;
-  if(showRep&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
+  if(blend&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
   if(seenNow)overall=1;
   gauge($('gAll'),overall,{label:'Tonight overall',text:seenNow?'Seen tonight':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState,rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
@@ -551,7 +551,7 @@ function render(){
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
-  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&showRep&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
+  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.ob.seen?'raised':'lowered'} because glow was ${per.ob.seen?'':'not '}seen ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);if(ob)rec.push(`${g===0?'tonight':g===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
    $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
   const facts=VH?[['Sunset',fmtT(n.sunset)],['Best hours',`${fmtT(n.v0)} to ${fmtT(n.v1)}${VH.from<12?` (early ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit throughout']]:n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];
@@ -731,11 +731,11 @@ function clientId(){let id=null;try{id=localStorage.getItem('glowClient')}catch(
 const cleanReps=a=>(Array.isArray(a)?a:[]).filter(h=>h&&Number.isInteger(h.score)&&h.score>=0&&h.score<=5)
   .map(h=>({night:String(h.night),score:h.score,where:String(h.where),at:+h.at||0,text:String(h.text||''),hasText:!!h.hasText,screen:h.screen&&typeof h.screen==='object'?{verdict:String(h.screen.verdict)}:null}));
 async function loadPast(){const nk=nightKey(),ds=Array.from({length:PERSIST.days+1},(_,i)=>addDays(nk,-i));
-  await Promise.all(ds.map(async d=>{try{const r=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${d}`);if(r.ok)state.past[d]=cleanReps((await r.json()).reports)}catch(err){}}));render()}
+  await Promise.all(ds.map(async d=>{try{const r=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${d}`);if(r.ok)state.past[d]=cleanReps((await r.json()).reports)}catch(err){}}));state.pastDone=true;render()}
 async function loadReports(){
   try{const res=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${nightKey()}`,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const j=await res.json();
-    state.live=cleanReps(j.reports);
-    render()}catch(err){if(!state.live.length)$('status').textContent='Could not load reports.'}}
+    state.live=cleanReps(j.reports);state.repDone=true;
+    render()}catch(err){state.repDone=true;if(!state.live.length)$('status').textContent='Could not load reports.';render()}}
 async function loadObs(){
   try{const res=await fetch(`${REPORTS_API}/obs`,{cache:'no-store'});if(!res.ok)return;const j=await res.json(),S=j&&j.series||{};
     const pts=k=>(Array.isArray(S[k])?S[k]:[]).filter(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]));
@@ -767,7 +767,7 @@ async function sendApi(){
 if(REPORTS_API&&PAGE==='outlook'){loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}}
 else if(REPORTS_API){
   state.api=REPORTS_API;state.uid=clientId();setPick();loadReports();loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);
-  if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}
+  if(SITE.obs){loadObs().finally(()=>{state.obsDone=true;render()});setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}
   setInterval(()=>{if(!document.hidden)loadReports()},90e3);
   if(TURNSTILE_KEY&&!EMBED){window.onGlowTs=()=>{try{state.ts=turnstile.render('#ts',{sitekey:TURNSTILE_KEY,theme:'dark',appearance:'interaction-only',action:'report'})}catch(err){}};
     const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onGlowTs&render=explicit';sc.async=true;document.head.appendChild(sc)}
