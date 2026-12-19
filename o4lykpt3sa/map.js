@@ -9,11 +9,11 @@ if(touch){const h=document.querySelector('.maphint');if(h)h.textContent='Tap a p
 const zone=p=>p==null?'#93a6bb':p<.2?'#f0474f':p<.5?'#ffc93c':'#2ee08a';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const odds={},marks={};
-const label=id=>{const o=odds[id];return !o?'Working out tonight\u2019s odds\u2026':o.seen?'Glow seen tonight':`Tonight: ${Math.round(o.p*100)}%`};
+const label=id=>{const o=odds[id];return !o?'Working out tonight\u2019s odds\u2026':o.seen?'Good glow seen tonight':`Good display tonight: ${Math.round(o.p*100)}%`};
 const tip=x=>`<b>${esc(x.name)}</b><br><span style="color:#93a6bb">${esc(x.region)}</span><br>${label(x.id)}`;
 function paint(id){const x=S.find(s=>s.id===id),m=marks[id];
   if(m){m.setStyle({fillColor:zone(odds[id]&&(odds[id].seen?1:odds[id].p))});m.setTooltipContent&&m.getTooltip()&&m.setTooltipContent(tip(x));m.getPopup()&&m.setPopupContent(tip(x)+`<br><a class="go" href="${x.id}/">Open the forecast \u203a</a>`)}
-  for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 seen tonight':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}
+  for(const el of document.querySelectorAll(`.odds[data-id="${id}"]`))if(odds[id]){el.textContent=odds[id].seen?'\u00b7 good glow seen':`\u00b7 tonight ${Math.round(odds[id].p*100)}%`;el.style.color=zone(odds[id].seen?1:odds[id].p)}
   best();reSpread()}
 let reSpread=()=>{};
 const val=id=>odds[id]?(odds[id].seen?1:odds[id].p):null;
@@ -22,7 +22,7 @@ function best(){const known=S.filter(x=>val(x.id)!=null),el=document.getElementB
   for(const g of document.querySelectorAll('details.group')){const v=[...g.querySelectorAll('.odds')].map(o=>val(o.dataset.id)).filter(x=>x!=null),b=g.querySelector('.gbest');
     if(b&&v.length){const m=Math.max(...v);b.textContent=`best tonight ${Math.round(m*100)}%`;b.style.color=zone(m)}}
   if(!el||!known.length)return;el.hidden=false;
-  el.querySelector('ol').innerHTML=known.sort((a,b)=>val(b.id)-val(a.id)).slice(0,5).map(x=>`<li><a href="${x.id}/"><b>${esc(x.name)}</b><span>${esc(x.region)}</span><i style="color:${zone(val(x.id))}">${odds[x.id].seen?'seen tonight':Math.round(val(x.id)*100)+'%'}</i></a></li>`).join('')+(known.length<S.length?`<li class="more">Still working out ${S.length-known.length} more…</li>`:'')}
+  el.querySelector('ol').innerHTML=known.sort((a,b)=>val(b.id)-val(a.id)).slice(0,5).map(x=>`<li><a href="${x.id}/"><b>${esc(x.name)}</b><span>${esc(x.region)}</span><i style="color:${zone(val(x.id))}">${odds[x.id].seen?'good glow seen':Math.round(val(x.id)*100)+'%'}</i></a></li>`).join('')+(known.length<S.length?`<li class="more">Still working out ${S.length-known.length} more…</li>`:'')}
 if(window.L){
   const map=window.glowMap=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
   // OpenStreetMap's own tiles (no key needed), darkened with a CSS filter to match the page.
