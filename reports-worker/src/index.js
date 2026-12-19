@@ -1,5 +1,6 @@
 // Glow forecast report service.
 //   GET  /reports?site=ID&night=YYYY-MM-DD -> the reports for that location and night (defaults: Brentwood Bay, the current night)
+//   POST /contact                          -> contact form message, read privately on /admin (src/contact.js)
 //   GET  /admin, /admin/history            -> private report history for the site owner (src/admin.js)
 //   POST /reports                          -> add or replace this visitor's report for the current night at a location
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
@@ -8,7 +9,8 @@ import { screen } from './screen.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 import { refreshSsc } from './ssc.js';
-import { adminHistory, adminPage } from './admin.js';
+import { adminHistory, adminMessages, adminPage } from './admin.js';
+import { contact } from './contact.js';
 
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
 const WHERE = ['dock', 'inlet', 'away'];
@@ -45,6 +47,11 @@ export default {
         if (!allowed) return json({ error: 'Reports can only be sent from the forecast page.' }, 403, cors);
         return await submit(req, env, cors);
       }
+      if (url.pathname === '/contact' && req.method === 'POST') {
+        if (!allowed) return json({ error: 'Messages can only be sent from the website.' }, 403, cors);
+        return await contact(req, env, cors, sha256, json);
+      }
+      if (url.pathname === '/admin/messages' && req.method === 'GET') return await adminMessages(req, url, env);
       if (url.pathname === '/admin' && req.method === 'GET') return adminPage(SITES);
       if (url.pathname === '/admin/history' && req.method === 'GET') return await adminHistory(req, url, env, SITES);
       if (url.pathname === '/obs' && req.method === 'GET') return json(await latest(env), 200, { ...cors, 'Cache-Control': 'public, max-age=300' });

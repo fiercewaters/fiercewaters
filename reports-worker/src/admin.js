@@ -7,8 +7,11 @@
 
 const MAX_ROWS = 5000;
 
-export async function adminHistory(req, url, env, sites) {
-  const h = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+const H = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+
+// null when the request carries the right key, otherwise the response to send.
+async function refuse(req, env) {
+  const h = H;
   if (!env.ADMIN_KEY) return json({ error: 'The history is switched off until the ADMIN_KEY secret is set.' }, 503, h);
   const auth = req.headers.get('Authorization') || '';
   // The page sends the key URI-encoded, so keys with any character fit in a header.
@@ -18,6 +21,19 @@ export async function adminHistory(req, url, env, sites) {
     await new Promise((r) => setTimeout(r, 500)); // slows down guessing
     return json({ error: 'Wrong key.' }, 401, h);
   }
+  return null;
+}
+
+// Contact form messages, newest first.
+export async function adminMessages(req, url, env) {
+  const no = await refuse(req, env); if (no) return no;
+  const { results } = await env.DB.prepare('SELECT id, at, page, name, reply_to, message FROM contact ORDER BY at DESC LIMIT 1000').all();
+  return json({ count: results.length, messages: results }, 200, H);
+}
+
+export async function adminHistory(req, url, env, sites) {
+  const h = H;
+  const no = await refuse(req, env); if (no) return no;
   const sq = url.searchParams.get('site') || '';
   if (sq && !Object.hasOwn(sites, sq)) return json({ error: 'Unknown location.' }, 400, h);
   const day = (v, d) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d);
@@ -72,11 +88,14 @@ td.n{text-align:right}.v-implausible,.v-abusive{color:#f0a0a4}.v-unclear{color:#
 </form>
 <p id="msg">Enter the key to see every report. It is kept only in this tab.</p>
 <div id="out"></div>
+<h1 style="margin-top:28px">Messages</h1>
+<p id="mmsg">Sent with the contact form. They load with the button above.</p>
+<div id="mout"></div>
 </main><script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LABELS=['None seen','Faint sparks','A few flashes','Clear glow','Bright','Very good'];
 $('key').value=sessionStorage.getItem('glowAdminKey')||'';let rows=[];
-$('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessionStorage.setItem('glowAdminKey',k);
+$('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessionStorage.setItem('glowAdminKey',k);loadMsgs(k);
   const q=new URLSearchParams({site:$('site').value,from:$('from').value,to:$('to').value});$('msg').textContent='Loading…';
   try{const r=await fetch('/admin/history?'+q,{headers:{Authorization:'Bearer '+encodeURIComponent(k)},cache:'no-store'}),j=await r.json();
     if(!r.ok){$('msg').textContent=(j.error||('Error '+r.status))+(r.status===401?' You typed '+k.length+' characters.':'');$('out').innerHTML='';rows=[];$('csv').disabled=true;return}
@@ -86,6 +105,11 @@ $('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessi
     $('out').innerHTML=rows.length?'<table><tr><th>Night</th><th>Location</th><th>Sent</th><th class="n">Score</th><th>Where</th><th>Description</th><th>Check</th></tr>'+rows.map(x=>
       '<tr><td>'+esc(x.night)+'</td><td>'+esc(x.site)+'</td><td>'+esc(new Date(x.at).toISOString().slice(0,16).replace('T',' '))+' UTC</td><td class="n">'+x.score+' <small>'+esc(LABELS[x.score])+'</small></td><td>'+esc(x.location)+'</td><td>'+esc(x.text)+'</td><td class="v-'+esc(x.verdict)+'">'+esc(x.verdict||'')+(x.reason?' <small>('+esc(x.reason)+')</small>':'')+'</td></tr>').join('')+'</table>':''}
   catch(err){$('msg').textContent='Could not reach the service.'}};
+async function loadMsgs(k){try{const r=await fetch('/admin/messages',{headers:{Authorization:'Bearer '+encodeURIComponent(k)},cache:'no-store'}),j=await r.json();
+  if(!r.ok){$('mmsg').textContent=j.error||('Error '+r.status);$('mout').innerHTML='';return}
+  $('mmsg').textContent=j.count?j.count+' message'+(j.count===1?'':'s')+'.':'No messages yet.';
+  $('mout').innerHTML=j.messages.map(m=>'<div style="border:1px solid #1e2d42;border-radius:10px;padding:10px 12px;margin:8px 0"><div style="color:#93a6bb;font-size:13px">'+esc(new Date(m.at).toISOString().slice(0,16).replace('T',' '))+' UTC'+(m.page?' · from '+esc(m.page):' · from the front page')+(m.name?' · '+esc(m.name):'')+(m.reply_to?' · <a style="color:#5ce1e6" href="mailto:'+encodeURIComponent(m.reply_to).replace(/%40/g,'@')+'">'+esc(m.reply_to)+'</a>':' · no reply address')+'</div><div style="white-space:pre-wrap;margin-top:4px">'+esc(m.message)+'</div></div>').join('')}
+  catch(err){$('mmsg').textContent='Could not load messages.'}}
 $('csv').onclick=()=>{const cols=['site','night','at_utc','score','location','text','verdict','reason'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv=[cols.join(',')].concat(rows.map(x=>[x.site,x.night,new Date(x.at).toISOString(),x.score,x.location,x.text,x.verdict,x.reason].map(q).join(','))).join('\\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='glow-reports-'+($('site').value||'all')+'.csv';a.click()};
