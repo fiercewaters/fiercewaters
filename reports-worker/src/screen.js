@@ -41,6 +41,10 @@ export function screen(text, score) {
   if (LINK.test(t) || EMAIL.test(t) || HANDLE.test(t)) return { verdict: 'abusive', reason: 'link or contact details' };
   if (PHONE.test(t)) return { verdict: 'abusive', reason: 'phone number or long number' };
 
+  // A "saw nothing" report (score 0) is real data and can only lower the odds, so it is never marked
+  // implausible for its wording: people mention the bright moon, marina lights or a test paddle.
+  if (score === 0) return { verdict: ON_TOPIC.test(t) ? 'plausible' : 'unclear', reason: ON_TOPIC.test(t) ? 'describes the water' : 'not clearly about the water' };
+
   const L = letters(t);
   if (L.length >= 16 && L.replace(/[^A-Z]/g, '').length / L.length > 0.8) return { verdict: 'implausible', reason: 'all capitals' };
   if (JOKE.test(t)) return { verdict: 'implausible', reason: 'reads as a joke or test' };
@@ -49,7 +53,6 @@ export function screen(text, score) {
 
   const neg = NEGATIVE.test(t), pos = STRONG_POSITIVE.test(t);
   if (score >= 4 && neg && !pos) return { verdict: 'implausible', reason: 'says little or nothing seen but rated high' };
-  if (score === 0 && pos && !neg) return { verdict: 'implausible', reason: 'describes a strong glow but rated 0' };
 
   if (ON_TOPIC.test(t)) return { verdict: 'plausible', reason: 'describes the water' };
   return { verdict: 'unclear', reason: 'not clearly about the water' };

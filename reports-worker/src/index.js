@@ -77,12 +77,16 @@ async function list(url, env, cors) {
     'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 ORDER BY at DESC LIMIT 500'
   ).bind(site, night).all();
   // Only descriptions that passed the check are sent back out.
-  const reports = results.map((r) => ({
-    night, score: r.score, where: r.location, at: r.at,
-    text: r.verdict === 'plausible' ? r.text : '',
-    hasText: !!r.text,
-    screen: r.verdict ? { verdict: r.verdict, reason: r.reason || '' } : null,
-  }));
+  // Descriptions are checked again on every read, so a fix to the check also clears older reports.
+  const reports = results.map((r) => {
+    const sc = r.text ? screen(r.text, r.score) : null;
+    return {
+      night, score: r.score, where: r.location, at: r.at,
+      text: sc && sc.verdict === 'plausible' ? r.text : '',
+      hasText: !!r.text,
+      screen: sc,
+    };
+  });
   return json({ site, night, reports }, 200, { ...cors, 'Cache-Control': 'public, max-age=20' });
 }
 
