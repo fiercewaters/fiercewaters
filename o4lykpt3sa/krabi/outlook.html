@@ -102,7 +102,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 .scores{grid-template-columns:repeat(3,minmax(0,1fr))}.rep{grid-template-columns:44px minmax(0,1fr)}.rep .w{grid-column:1/-1}.wlab{text-align:left}}
 @media(max-width:380px){.grid{grid-template-columns:minmax(0,1fr)}}
 :root[data-page=outlook] #home,:root[data-page=outlook] .when,:root[data-page=outlook] #previewNote,:root[data-page=outlook] .home-only,:root[data-page=home] #outlook,:root[data-page=home] .outlook-only{display:none}
-.navline{margin:8px 0 0;font-size:15px}.tours{display:inline;border:0;padding:0;margin:0;background:none}.tours summary{cursor:pointer;list-style:none;display:inline;font:inherit;min-height:0}.tours summary:focus-visible .nav{outline:2px solid var(--glow);outline-offset:2px}.tours summary::-webkit-details-marker{display:none}.tours summary::after{content:"\25BE";color:var(--glow);display:inline-block;margin-left:4px}.tours[open] summary::after{content:"\25B4"}.tourlist{margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(92,225,230,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px}.tourlist ul{margin:0;padding:0;list-style:none}.tourlist li{margin:4px 0}.tourlist .tn{color:var(--mut)}.tourlist .fine{margin:8px 0 0;font-size:13px;color:var(--mut)}.navline .sep{color:var(--mut)}.nav{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.nav:hover{color:var(--ink)}
+.navline{margin:8px 0 0;font-size:15px}.phototip{margin:4px 0 0;font-size:14px;color:var(--mut)}.tours{display:inline;border:0;padding:0;margin:0;background:none}.tours summary{cursor:pointer;list-style:none;display:inline;font:inherit;min-height:0}.tours summary:focus-visible .nav{outline:2px solid var(--glow);outline-offset:2px}.tours summary::-webkit-details-marker{display:none}.tours summary::after{content:"\25BE";color:var(--glow);display:inline-block;margin-left:4px}.tours[open] summary::after{content:"\25B4"}.tourlist{margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(92,225,230,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px}.tourlist ul{margin:0;padding:0;list-style:none}.tourlist li{margin:4px 0}.tourlist .tn{color:var(--mut)}.tourlist .fine{margin:8px 0 0;font-size:13px;color:var(--mut)}.navline .sep{color:var(--mut)}.nav{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.nav:hover{color:var(--ink)}
 #outlook .sub{max-width:72ch}
 .peak{font-size:16px;margin:12px 0 0;max-width:72ch}.peak b{font-weight:600}
 .chart{position:relative;margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:8px 6px 4px}
@@ -123,7 +123,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <div>
         <h1><span class="home-only">Krabi glow forecast</span><span class="outlook-only">Krabi glow outlook</span></h1>
         <p class="sub" id="sub"><span class="home-only">Will the plankton glow tonight? Odds of a good glow for the evening, off Ao Nang and Railay in Krabi.</span><span class="outlook-only">The week ahead and the year at a glance, from the same forecast.</span></p>
-        <div class="navline"><a class="nav home-only" href="outlook.html">See the week ahead and the year at a glance</a><a class="nav outlook-only" href="./">Back to tonight's forecast</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../">All locations</a></div>
+        <div class="navline"><a class="nav home-only" href="outlook.html">See the week ahead and the year at a glance</a><a class="nav outlook-only" href="./">Back to tonight's forecast</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../">All locations</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../photo-tips.html?from=krabi">Photo tips</a></div>
       </div>
       <div class="when"><label for="day">Evening of</label><input type="date" id="day"></div>
     </div>
@@ -168,6 +168,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
         <textarea id="txt" maxlength="280" placeholder="Swam off Railay after dark and every kick lit up, but only faintly near the boat lights"></textarea></div>
       <div id="ts"></div>
       <div class="row"><button class="go" id="send" disabled>Send report</button><span class="status" id="status"></span></div>
+      <p class="phototip">Want a picture? <a class="nav" href="../photo-tips.html?from=krabi">Photo tips</a><br><span class="ptip">On a boat, keep your phone on a strap, brace it against the rail and point it at the water the crew or the wake stirs up.</span></p>
     </div>
     <div class="row" style="margin-top:22px;justify-content:space-between">
       <h2 style="margin:0;font-size:22px" id="logTitle">Tonight's reports</h2>
