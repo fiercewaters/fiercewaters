@@ -4,6 +4,11 @@ name = "glow-reports"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# Keep the workers.dev address (all pages but the Chinese one use it) and add an address on our own
+# domain, since workers.dev is blocked in mainland China.
+workers_dev = true
+routes = [{ pattern = "reports.oceanglow.net", custom_domain = true }]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "glow-reports"
