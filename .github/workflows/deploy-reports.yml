@@ -111,3 +111,13 @@ jobs:
           len=$(node -e 'process.stdout.write(String(process.env.ADMIN_KEY.length)+" characters, "+String(process.env.ADMIN_KEY.trim().length)+" after trimming")')
           echo "History key check: HTTP $code (GitHub secret is $len)"
           [ "$code" = "200" ]
+
+      - name: Check the oceanglow.net report address answers
+        if: env.SKIP == '0'
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/r.json -w '%{http_code}' -H "Origin: https://oceanglow.net" -D /tmp/h.txt "https://reports.oceanglow.net/reports?site=pingtan&night=2026-01-01" || true)
+            [ "$code" = "200" ] && break; echo "try $i: HTTP $code"; sleep 20
+          done
+          echo "reports.oceanglow.net: HTTP $code"; grep -i 'access-control-allow-origin' /tmp/h.txt || true; head -c 200 /tmp/r.json; echo
+          [ "$code" = "200" ]
