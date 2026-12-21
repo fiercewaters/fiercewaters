@@ -1,7 +1,7 @@
 // Works out tonight's odds for every location by loading the live list page in headless Chrome
 // (each forecast page computes its own odds, as in a visitor's browser), then writes them to one small file
 // that the list page reads, so the map and cards fill in at once.
-// usage: node tools/odds.mjs https://oceanglow.net/o4lykpt3sa/ o4lykpt3sa/odds.json
+// usage: node tools/odds.mjs https://oceanglow.net/forecast/ forecast/odds.json
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const [base, out] = process.argv.slice(2);

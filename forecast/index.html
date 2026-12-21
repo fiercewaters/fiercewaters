@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"%3E%3Crect width="48" height="48" rx="10" fill="#0b131d"/%3E%3Cpath d="M5 33 C12 33 15 15 27 13 C37 11.5 44 18 42.5 25.5 C41 31.5 33 32 31 27 C29.6 23.5 32.5 21 35 22.5" fill="none" stroke="#5ce1e6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/%3E%3Cpath d="M5 40 C14 37 22 42 30 39 S40 37 44 39" fill="none" stroke="#5ce1e6" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/%3E%3Cpath d="M13 7.5 Q13 12 17.5 12 Q13 12 13 16.5 Q13 12 8.5 12 Q13 12 13 7.5Z" fill="#e9fbff"/%3E%3Cpath d="M20 2.4 Q20 5 22.6 5 Q20 5 20 7.6 Q20 5 17.4 5 Q20 5 20 2.4Z" fill="#e9fbff"/%3E%3Cpath d="M7 19.8 Q7 22 9.2 22 Q7 22 7 24.2 Q7 22 4.8 22 Q7 22 7 19.8Z" fill="#e9fbff"/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ocean Glow">
+<meta property="og:title" content="Ocean Glow: bioluminescence forecasts">
+<meta property="og:description" content="Will the water glow tonight? Odds, the week ahead and the year at a glance for glowing bays worldwide.">
+<meta property="og:url" content="https://oceanglow.net/forecast/">
+<meta property="og:image" content="https://oceanglow.net/forecast/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ocean Glow logo over glowing blue water">
+<meta name="description" content="Will the water glow tonight? Odds, the week ahead and the year at a glance for glowing bays worldwide.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://oceanglow.net/forecast/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Ocean Glow: bioluminescence forecasts", "description": "Will the water glow tonight? Odds, the week ahead and the year at a glance for glowing bays worldwide.", "url": "https://oceanglow.net/forecast/", "isPartOf": {"@type": "WebSite", "name": "Ocean Glow", "url": "https://oceanglow.net/forecast/"}, "inLanguage": "en"}</script>
+<title>Ocean Glow forecasts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0b131d;--card:#142234;--line:#22344a;--ink:#e9eff6;--mut:#93a6bb;--glow:#5ce1e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font:700 21px/1 Outfit,system-ui,sans-serif;letter-spacing:.01em}.brand:hover,.brand:focus-visible{color:var(--glow)}.logo{width:36px;height:36px;flex:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(92,225,230,.85)) drop-shadow(0 0 9px rgba(92,225,230,.45))}h1 .brand{font:inherit;gap:14px}h1 .logo{width:.95em;height:.95em}
+.wrap{max-width:900px;box-sizing:content-box;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:36px 0 0}
+.water{display:block;width:100%;height:46px;margin-top:18px}
+h1,h2{font-family:Outfit,system-ui,sans-serif;margin:0}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;text-shadow:0 0 24px rgba(92,225,230,.35)}
+.sub{color:var(--mut);margin:8px 0 0;max-width:60ch}
+ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
+.site{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.site h2{font-size:24px}.site h2 a{color:var(--ink);text-decoration:none}.site h2 a:hover{color:var(--glow)}
+.site p{margin:6px 0 0;max-width:70ch}.region{color:var(--mut)}.best b{font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px!important}
+.links a{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.links a:hover{color:var(--ink)}
+footer{color:var(--mut);font-size:13px;margin:28px 0 40px;padding-top:18px;border-top:1px solid var(--line)}
+footer b{color:var(--ink)}
+#map{height:min(56vh,460px);margin-top:18px;border-radius:16px;border:1px solid var(--line);background:#0e1a28}
+.darktiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+.maphint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.best{margin-top:22px}.best h2,.alltitle{font-size:22px}.alltitle{margin-top:28px}
+.best ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.best li a{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.best li a:hover{border-color:var(--glow)}.best b{font-weight:600;line-height:1.3}.best span{color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
+.best i{font:700 20px Outfit,system-ui,sans-serif;font-style:normal;margin-top:auto;padding-top:6px}.best li.more{color:var(--mut);font-size:13px;align-self:center}
+details.group{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#0f1b2a}
+details.group summary{cursor:pointer;padding:14px 18px;font:600 18px Figtree,system-ui,sans-serif;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+details.group summary::-webkit-details-marker{display:none}details.group summary:before{content:"\25B8";color:var(--glow);transition:transform .2s}details.group[open] summary:before{transform:rotate(90deg)}
+.gcount{color:var(--mut);font-size:14px;font-weight:400}.gbest{font-size:14px;margin-left:auto}
+details.group ul{margin:0;padding:0 12px 12px}
+.odds{font:600 15px Figtree,system-ui,sans-serif;color:var(--mut);margin-left:6px;white-space:nowrap}
+.leaflet-tooltip.glowtip,.glowpop .leaflet-popup-content-wrapper,.glowpop .leaflet-popup-tip{background:#0b131d;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.leaflet-tooltip.glowtip{font:14px/1.45 Figtree,system-ui,sans-serif;padding:7px 10px;border-radius:10px}
+.leaflet-tooltip.glowtip:before{display:none}
+.glowpop .leaflet-popup-content{font:14px/1.45 Figtree,system-ui,sans-serif;margin:10px 14px}
+.glowpop a{color:var(--glow)}.glowpop a.go{display:inline-block;margin-top:8px;padding:7px 12px;border:1px solid var(--glow);border-radius:999px;font-weight:600;text-decoration:none}
+.glowpop .leaflet-popup-content{margin-right:30px!important}.clu{width:34px;height:34px;border-radius:50%;border:2px solid #e9eff6;display:flex;align-items:center;justify-content:center;font:700 15px Figtree,system-ui,sans-serif;color:#0b131d;box-shadow:0 0 12px rgba(92,225,230,.45);cursor:pointer}path.leaflet-interactive:focus{outline:none}.glowpop a.leaflet-popup-close-button{color:var(--mut);font-size:22px;width:30px;height:30px;line-height:28px}
+.leaflet-container .leaflet-control-attribution{background:rgba(11,19,29,.75);color:var(--mut)}.leaflet-control-attribution a{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1><a class="brand" href="./"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 33 C12 33 15 15 27 13 C37 11.5 44 18 42.5 25.5 C41 31.5 33 32 31 27 C29.6 23.5 32.5 21 35 22.5" fill="none" stroke="#5ce1e6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 40 C14 37 22 42 30 39 S40 37 44 39" fill="none" stroke="#5ce1e6" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/><path d="M13 7.5 Q13 12 17.5 12 Q13 12 13 16.5 Q13 12 8.5 12 Q13 12 13 7.5Z" fill="#e9fbff"/><path d="M20 2.4 Q20 5 22.6 5 Q20 5 20 7.6 Q20 5 17.4 5 Q20 5 20 2.4Z" fill="#e9fbff"/><path d="M7 19.8 Q7 22 9.2 22 Q7 22 7 24.2 Q7 22 4.8 22 Q7 22 7 19.8Z" fill="#e9fbff"/></svg><span>Ocean Glow</span></a></h1>
+  <p class="sub">Bioluminescence forecasts for places where the water glows. Pick a location for tonight's odds, the week ahead and the year at a glance.</p>
+</div>
+  <svg class="water" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0d1a29"/><stop offset="1" stop-color="#0b131d"/></linearGradient>
+    <radialGradient id="sp"><stop offset="0" stop-color="#5ce1e6" stop-opacity=".95"/><stop offset="1" stop-color="#5ce1e6" stop-opacity="0"/></radialGradient></defs>
+    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14 V46 H0Z" fill="url(#wg)"/>
+    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14" fill="none" stroke="#5ce1e6" stroke-opacity=".35" stroke-width="1.5"/>
+    <circle cx="0" cy="20" r="3" fill="url(#sp)" opacity="0.35"/><circle cx="97" cy="35" r="5.7" fill="url(#sp)" opacity="0.48"/><circle cx="195" cy="28" r="8.4" fill="url(#sp)" opacity="0.61"/><circle cx="292" cy="21" r="11.1" fill="url(#sp)" opacity="0.74"/><circle cx="389" cy="36" r="3" fill="url(#sp)" opacity="0.87"/><circle cx="486" cy="29" r="5.7" fill="url(#sp)" opacity="0.35"/><circle cx="584" cy="22" r="8.4" fill="url(#sp)" opacity="0.48"/><circle cx="681" cy="37" r="11.1" fill="url(#sp)" opacity="0.61"/><circle cx="778" cy="30" r="3" fill="url(#sp)" opacity="0.74"/><circle cx="876" cy="23" r="5.7" fill="url(#sp)" opacity="0.87"/><circle cx="973" cy="38" r="8.4" fill="url(#sp)" opacity="0.35"/><circle cx="1070" cy="31" r="11.1" fill="url(#sp)" opacity="0.48"/><circle cx="1168" cy="24" r="3" fill="url(#sp)" opacity="0.61"/><circle cx="65" cy="39" r="5.7" fill="url(#sp)" opacity="0.74"/><circle cx="162" cy="32" r="8.4" fill="url(#sp)" opacity="0.87"/><circle cx="260" cy="25" r="11.1" fill="url(#sp)" opacity="0.35"/><circle cx="357" cy="40" r="3" fill="url(#sp)" opacity="0.48"/><circle cx="454" cy="33" r="5.7" fill="url(#sp)" opacity="0.61"/><circle cx="551" cy="26" r="8.4" fill="url(#sp)" opacity="0.74"/><circle cx="649" cy="41" r="11.1" fill="url(#sp)" opacity="0.87"/><circle cx="746" cy="34" r="3" fill="url(#sp)" opacity="0.35"/><circle cx="843" cy="27" r="5.7" fill="url(#sp)" opacity="0.48"/><circle cx="941" cy="20" r="8.4" fill="url(#sp)" opacity="0.61"/><circle cx="1038" cy="35" r="11.1" fill="url(#sp)" opacity="0.74"/><circle cx="1135" cy="28" r="3" fill="url(#sp)" opacity="0.87"/><circle cx="32" cy="21" r="5.7" fill="url(#sp)" opacity="0.35"/><circle cx="130" cy="36" r="8.4" fill="url(#sp)" opacity="0.48"/><circle cx="227" cy="29" r="11.1" fill="url(#sp)" opacity="0.61"/><circle cx="324" cy="22" r="3" fill="url(#sp)" opacity="0.74"/><circle cx="422" cy="37" r="5.7" fill="url(#sp)" opacity="0.87"/><circle cx="519" cy="30" r="8.4" fill="url(#sp)" opacity="0.35"/><circle cx="616" cy="23" r="11.1" fill="url(#sp)" opacity="0.48"/><circle cx="714" cy="38" r="3" fill="url(#sp)" opacity="0.61"/><circle cx="811" cy="31" r="5.7" fill="url(#sp)" opacity="0.74"/><circle cx="908" cy="24" r="8.4" fill="url(#sp)" opacity="0.87"/><circle cx="1006" cy="39" r="11.1" fill="url(#sp)" opacity="0.35"/><circle cx="1103" cy="32" r="3" fill="url(#sp)" opacity="0.48"/><circle cx="0" cy="25" r="5.7" fill="url(#sp)" opacity="0.61"/>
+  </svg>
+</header>
+<main class="wrap">
+  <div id="map" role="region" aria-label="Map of forecast locations"></div>
+  <p class="maphint">Hover over a pin for tonight's odds, and click it to open that forecast. Every location is also listed below, by region.</p>
+  <section id="besttonight" class="best" data-api="https://glow-reports.fiercewaters.workers.dev" hidden><h2>Best tonight</h2><p class="maphint" style="margin:2px 0 8px">The chance of a good display tonight: glow bright enough to be worth the trip.<span id="repcount"></span></p><ol></ol></section>
+  <section id="bestmonth" class="best" hidden><h2>Where to go this month</h2><p class="maphint" style="margin:2px 0 8px">The average chance of a good display over the next 30 nights.</p><ol></ol></section>
+  <h2 class="alltitle">All locations</h2>
+  <details class="group"><summary><span class="gname">North America</span> <span class="gcount">4 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="brentwood-bay/">Brentwood Bay</a> <span class="odds" data-id="brentwood-bay"></span></h2>
+      <p class="region">Saanich Inlet, British Columbia</p>
+      <p>A sheltered inlet north of Victoria. Glow builds from April and peaks in late summer, often 9 to 14 days after the biggest tides.</p>
+      <p class="best">Best months: <b>July to September</b></p>
+      <p class="links"><a href="brentwood-bay/">Tonight's forecast</a><a href="brentwood-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="indian-river-lagoon/">Indian River Lagoon</a> <span class="odds" data-id="indian-river-lagoon"></span></h2>
+      <p class="region">Titusville and Merritt Island, Florida</p>
+      <p>A long, shallow lagoon on Florida&#x27;s Space Coast, next to Kennedy Space Center. Kayak tours paddle the northern lagoon, Mosquito Lagoon and the Banana River. In summer the water lights up with glowing plankton; in winter, glowing comb jellies take over.</p>
+      <p class="best">Best months: <b>July and August, on calm nights near new moon</b></p>
+      <p class="links"><a href="indian-river-lagoon/">Tonight's forecast</a><a href="indian-river-lagoon/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="puget-sound/">Puget Sound</a> <span class="odds" data-id="puget-sound"></span></h2>
+      <p class="region">Port Gamble Bay, Washington</p>
+      <p>A small, sheltered bay at the north end of the Kitsap Peninsula, where Hood Canal meets Puget Sound. Night kayak tours paddle it all summer, and the glow is usually best in July and August on warm, sunny, calm spells.</p>
+      <p class="best">Best months: <b>July to September</b></p>
+      <p class="links"><a href="puget-sound/">Tonight's forecast</a><a href="puget-sound/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="tomales-bay/">Tomales Bay</a> <span class="odds" data-id="tomales-bay"></span></h2>
+      <p class="region">Marin County, California</p>
+      <p>A long, narrow bay north of San Francisco, on the edge of Point Reyes. Night kayak tours run from June to about November, and the glow is usually best in the fall.</p>
+      <p class="best">Best months: <b>August to October</b></p>
+      <p class="links"><a href="tomales-bay/">Tonight's forecast</a><a href="tomales-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <details class="group"><summary><span class="gname">Mexico and Central America</span> <span class="gcount">4 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="bocas-del-toro/">Bocas del Toro</a> <span class="odds" data-id="bocas-del-toro"></span></h2>
+      <p class="region">Bahía Almirante, Bocas del Toro, Panama</p>
+      <p>An archipelago of jungle islands on Panama&#x27;s Caribbean coast. Boat tours leave Bocas Town after dark for quiet, mangrove-edged coves in Bahía Almirante, where the water sparkles around swimmers, paddles and the boat&#x27;s wake. The glow is best on dark nights near new moon, when the wind is light.</p>
+      <p class="best">Best months: <b>February to April and September to October, on calm nights near new moon</b></p>
+      <p class="links"><a href="bocas-del-toro/">Tonight's forecast</a><a href="bocas-del-toro/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="holbox/">Holbox</a> <span class="odds" data-id="holbox"></span></h2>
+      <p class="region">Isla Holbox, Quintana Roo, Mexico</p>
+      <p>A car-free island off the northern tip of the Yucatán Peninsula, reached by ferry from Chiquilá. On dark nights the shallow water off Punta Cocos, at the island&#x27;s western tip, and the sandbars toward Punta Mosquito in the east light up when you wade or paddle. The glow is best from late spring to early autumn on calm nights near new moon.</p>
+      <p class="best">Best months: <b>June to September, on calm nights near new moon</b></p>
+      <p class="links"><a href="holbox/">Tonight's forecast</a><a href="holbox/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="la-paz/">La Paz</a> <span class="odds" data-id="la-paz"></span></h2>
+      <p class="region">La Paz, Baja California Sur, Mexico</p>
+      <p>The beaches north of La Paz, on the Gulf of California, light up on dark summer nights: El Tecolote and El Saltito near Balandra, and La Ventana to the south. Night tours run from La Paz, and many people simply wade in from the beach. The season runs from about mid-April to December, best July to October.</p>
+      <p class="best">Best months: <b>July to October, on calm nights near new moon</b></p>
+      <p class="links"><a href="la-paz/">Tonight's forecast</a><a href="la-paz/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="laguna-manialtepec/">Laguna Manialtepec</a> <span class="odds" data-id="laguna-manialtepec"></span></h2>
+      <p class="region">Puerto Escondido, Oaxaca, Mexico</p>
+      <p>A mangrove lagoon on Oaxaca&#x27;s Pacific coast, about 20 minutes west of Puerto Escondido. Night boat tours leave from the lagoon&#x27;s north shore off Highway 200, and visitors can usually swim in the glowing water. The glow is seen most of the year and is best in the rainy season, on dark nights without a downpour.</p>
+      <p class="best">Best months: <b>June to October, on dark nights near new moon</b></p>
+      <p class="links"><a href="laguna-manialtepec/">Tonight's forecast</a><a href="laguna-manialtepec/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <details class="group"><summary><span class="gname">Caribbean and Bermuda</span> <span class="gcount">7 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="grand-cayman-bio-bay/">Bio Bay, Grand Cayman</a> <span class="odds" data-id="grand-cayman-bio-bay"></span></h2>
+      <p class="region">Rum Point, Grand Cayman</p>
+      <p>A small, sheltered cove off the North Sound near Rum Point and Cayman Kai, on Grand Cayman&#x27;s north side. Its narrow opening holds in the glowing plankton. Kayak, electric boat and snorkel tours run on the darker half of each month. Calm, dry, moonless nights are best.</p>
+      <p class="best">Best months: <b>All year, on calm, dry nights near new moon</b></p>
+      <p class="links"><a href="grand-cayman-bio-bay/">Tonight's forecast</a><a href="grand-cayman-bio-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="ferry-reach/">Ferry Reach fireworms</a> <span class="odds" data-id="ferry-reach"></span></h2>
+      <p class="region">St. George&#x27;s, Bermuda</p>
+      <p>Bermuda&#x27;s fireworms put on a short glowing mating display a few nights after each full moon. Females rise from the bay floor and circle at the surface, giving off bright green light, and the smaller males dash in to meet them. It starts close to an hour after sunset and is over in about half an hour. The bridge at Ferry Reach is the best-known place to watch from shore.</p>
+      <p class="best">Best months: <b>June to October, on the 2nd to 4th nights after the full moon, about an hour after sunset</b></p>
+      <p class="links"><a href="ferry-reach/">Tonight's forecast</a><a href="ferry-reach/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="la-parguera/">La Parguera</a> <span class="odds" data-id="la-parguera"></span></h2>
+      <p class="region">Lajas, Puerto Rico</p>
+      <p>Bahía Fosforescente, a mangrove bay just east of the fishing village of La Parguera on Puerto Rico&#x27;s southwest coast. Boat and kayak tours leave from the waterfront every night, and it is the one Puerto Rico bio bay where swimming is usually allowed. The glow is strongest in the wet season, August to November.</p>
+      <p class="best">Best months: <b>August to November, on nights near new moon</b></p>
+      <p class="links"><a href="la-parguera/">Tonight's forecast</a><a href="la-parguera/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="laguna-grande/">Laguna Grande</a> <span class="odds" data-id="laguna-grande"></span></h2>
+      <p class="region">Fajardo, Puerto Rico</p>
+      <p>A small mangrove lagoon on Puerto Rico&#x27;s northeast tip, about an hour from San Juan. Kayak tours run every night of the year through a mangrove channel from Las Croabas. The lagoon glows all year; the darkest nights and the late-summer to fall bloom are best.</p>
+      <p class="best">Best months: <b>August to December, on nights near new moon</b></p>
+      <p class="links"><a href="laguna-grande/">Tonight's forecast</a><a href="laguna-grande/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="luminous-lagoon/">Luminous Lagoon</a> <span class="odds" data-id="luminous-lagoon"></span></h2>
+      <p class="region">Falmouth, Jamaica</p>
+      <p>A shallow lagoon on Jamaica&#x27;s north coast between Rock and Falmouth, where the Martha Brae River meets the sea, about 40 minutes east of Montego Bay. Boat tours leave every night from the marinas at Rock, and visitors can usually get in the water. The lagoon glows all year; dark, calm, dry nights are best.</p>
+      <p class="best">Best months: <b>All year, on calm, dry nights near new moon</b></p>
+      <p class="links"><a href="luminous-lagoon/">Tonight's forecast</a><a href="luminous-lagoon/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="mosquito-bay/">Mosquito Bay</a> <span class="odds" data-id="mosquito-bay"></span></h2>
+      <p class="region">Vieques, Puerto Rico</p>
+      <p>A shallow mangrove bay on the south coast of Vieques, near Esperanza, often called the brightest bioluminescent bay in the world. Kayak and electric-boat tours run most nights of the year. The darkest nights are best.</p>
+      <p class="best">Best months: <b>All year, on nights near new moon</b></p>
+      <p class="links"><a href="mosquito-bay/">Tonight's forecast</a><a href="mosquito-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="salt-river-bay/">Salt River Bay</a> <span class="odds" data-id="salt-river-bay"></span></h2>
+      <p class="region">St. Croix, US Virgin Islands</p>
+      <p>A mangrove lagoon on the east side of Salt River Bay, on St. Croix&#x27;s north shore, inside Salt River Bay National Historical Park. Researchers measured its glow as bright as Mosquito Bay on Vieques. Kayak and paddleboard tours go out on dark evenings. Calm, dry, moonless nights are best.</p>
+      <p class="best">Best months: <b>All year, on calm, dry nights near new moon</b></p>
+      <p class="links"><a href="salt-river-bay/">Tonight's forecast</a><a href="salt-river-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <details class="group"><summary><span class="gname">Australia and New Zealand</span> <span class="gcount">3 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="gippsland-lakes/">Gippsland Lakes</a> <span class="odds" data-id="gippsland-lakes"></span></h2>
+      <p class="region">East Gippsland, Victoria, Australia</p>
+      <p>A chain of shallow coastal lakes behind Ninety Mile Beach, open to the sea at Lakes Entrance. In summer, sea sparkle can drift in from Bass Strait and light up the shallows around Metung, Paynesville and Lake Victoria. The famous 2008-09 display was exceptional; most summers bring fainter, patchy glow, if any.</p>
+      <p class="best">Best months: <b>November to February, on calm, dark nights</b></p>
+      <p class="links"><a href="gippsland-lakes/">Tonight's forecast</a><a href="gippsland-lakes/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="derwent-estuary/">Hobart and the Derwent</a> <span class="odds" data-id="derwent-estuary"></span></h2>
+      <p class="region">Southeast Tasmania, Australia</p>
+      <p>The wide estuary of the River Derwent runs right past Hobart. Sea sparkle now lives in these waters all year, and on dark nights the shallows of the eastern shore, at Montagu Bay, Bellerive and Lindisfarne, can flash blue where small waves break. The glow is most common from late spring to autumn.</p>
+      <p class="best">Best months: <b>November to April, on calm, dark nights</b></p>
+      <p class="links"><a href="derwent-estuary/">Tonight's forecast</a><a href="derwent-estuary/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="jervis-bay/">Jervis Bay</a> <span class="odds" data-id="jervis-bay"></span></h2>
+      <p class="region">South Coast, New South Wales, Australia</p>
+      <p>A wide, clear bay on the New South Wales South Coast, about three hours south of Sydney. When blooms of sea sparkle drift in, the beaches at Vincentia, Hyams Beach and Callala Bay glow blue as the waves break. Displays come and go within days, and they are most common from late winter to midsummer.</p>
+      <p class="best">Best months: <b>August to January, on calm, dark nights</b></p>
+      <p class="links"><a href="jervis-bay/">Tonight's forecast</a><a href="jervis-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <details class="group"><summary><span class="gname">East and Southeast Asia</span> <span class="gcount">6 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="hong-kong/">Hong Kong</a> <span class="odds" data-id="hong-kong"></span></h2>
+      <p class="region">Sai Kung and Port Shelter, Hong Kong</p>
+      <p>Hong Kong&#x27;s eastern waters get &quot;blue tears&quot; most springs: blooms of sea sparkle that make breaking waves flash electric blue. The Sai Kung peninsula, Port Shelter and the beaches of Hong Kong Island&#x27;s south side see the most. The government has logged every red tide since 1975, and sea sparkle is the species it records most often.</p>
+      <p class="best">Best months: <b>February to April, on dark nights</b></p>
+      <p class="links"><a href="hong-kong/">Tonight's forecast</a><a href="hong-kong/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="krabi/">Krabi</a> <span class="odds" data-id="krabi"></span></h2>
+      <p class="region">Andaman coast, Thailand</p>
+      <p>The limestone islands off Ao Nang and Railay are Thailand&#x27;s best-known place to swim with glowing plankton. Longtail boats head out after sunset most nights of the dry season, and every stroke through the dark water lights up blue-green.</p>
+      <p class="best">Best months: <b>November to April, on dark, calm nights</b></p>
+      <p class="links"><a href="krabi/">Tonight's forecast</a><a href="krabi/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="kuala-selangor/">Kuala Selangor</a> <span class="odds" data-id="kuala-selangor"></span></h2>
+      <p class="region">Selangor, Malaysia</p>
+      <p>An hour from Kuala Lumpur, boats leave the old town jetty at Kuala Selangor each evening to look for &quot;blue tears&quot;: glowing plankton that light up the wake where the Selangor River meets the Strait of Malacca. Locals say the glow is best in the first few days of the lunar month, when big tides come in after dark.</p>
+      <p class="best">Best months: <b>Any month; best in the first days of the lunar month, around big high tides</b></p>
+      <p class="links"><a href="kuala-selangor/">Tonight's forecast</a><a href="kuala-selangor/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="matsu-islands/">Matsu Islands</a> <span class="odds" data-id="matsu-islands"></span></h2>
+      <p class="region">Lienchiang County, Taiwan</p>
+      <p>A small group of islands off the coast of Fujian, famous across Taiwan for its &quot;blue tears&quot;: blooms of sea sparkle that turn the waves electric blue. Crowds come every spring to watch from the coves of Nangan and Beigan. Displays move with the wind from cove to cove and come and go within days.</p>
+      <p class="best">Best months: <b>April to June, on dark nights with light winds</b></p>
+      <p class="links"><a href="matsu-islands/">Tonight's forecast</a><a href="matsu-islands/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="pingtan/">Pingtan Island</a> <span class="odds" data-id="pingtan"></span></h2>
+      <p class="region">Fujian, China</p>
+      <p>China&#x27;s best-known spot for &quot;blue tears&quot;: blooms of sea sparkle that light up the surf on Pingtan, an island off the Fujian coast across the strait from Matsu. Millions of visitors come each spring, and the local weather bureau has issued its own blue tears outlook since 2020. The glow moves from beach to beach with the wind.</p>
+      <p class="best">Best months: <b>April to June, on dark nights with moderate winds</b></p>
+      <p class="links"><a href="pingtan/">Tonight's forecast</a><a href="pingtan/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="toyama-bay/">Toyama Bay</a> <span class="odds" data-id="toyama-bay"></span></h2>
+      <p class="region">Toyama Prefecture, Japan</p>
+      <p>Every spring, millions of firefly squid rise from the deep Sea of Japan into Toyama Bay to spawn. Each squid is only about 7 cm long and covered in tiny blue lights. Boats see them glow in the nets before dawn, and on some moonless, calm nights the squid wash up on the beaches near Toyama city and Namerikawa, lighting the surf blue.</p>
+      <p class="best">Best months: <b>Late March to early May, on moonless, calm nights between midnight and 3 AM</b></p>
+      <p class="links"><a href="toyama-bay/">Tonight's forecast</a><a href="toyama-bay/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <details class="group"><summary><span class="gname">India and Arabia</span> <span class="gcount">3 locations</span> <span class="gbest"></span></summary>
+  <ul>
+    <li class="site">
+      <h2><a href="muscat/">Muscat</a> <span class="odds" data-id="muscat"></span></h2>
+      <p class="region">Muscat coast, Oman</p>
+      <p>The rocky coves southeast of Muscat, from Al Bustan to Qantab and Al Khairan, light up blue when blooms of sea sparkle drift inshore. Blooms come about twice a year, in autumn and again in mid-winter, and each one lasts a few weeks. In October 2025 thousands of people came to watch.</p>
+      <p class="best">Best months: <b>October to February, on calm, dark nights</b></p>
+      <p class="links"><a href="muscat/">Tonight's forecast</a><a href="muscat/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="uae-east-coast/">UAE east coast</a> <span class="odds" data-id="uae-east-coast"></span></h2>
+      <p class="region">Khor Fakkan to Dibba, Sharjah and Fujairah, UAE</p>
+      <p>The beaches of the UAE&#x27;s east coast face the Sea of Oman. When blooms of sea sparkle drift in, the waves at Khor Fakkan, Al Aqah and Dibba glow blue. Blooms usually come in autumn and early winter and can last several weeks; November 2026 brought one of the brightest displays yet.</p>
+      <p class="best">Best months: <b>October to December, on calm, dark nights</b></p>
+      <p class="links"><a href="uae-east-coast/">Tonight's forecast</a><a href="uae-east-coast/outlook.html">Week and year outlook</a></p>
+    </li>
+    <li class="site">
+      <h2><a href="udupi-mangaluru/">Udupi and Mangaluru</a> <span class="odds" data-id="udupi-mangaluru"></span></h2>
+      <p class="region">Karnataka coast, India</p>
+      <p>The long sandy beaches of coastal Karnataka, from Malpe and Padukere near Udupi down to Panambur, Ullal and Someshwar near Mangaluru, glow blue when blooms of sea sparkle wash in. In November 2020 the glow ran from Malpe to Karwar and thousands of people came out at night to watch.</p>
+      <p class="best">Best months: <b>October to March, on calm, dark nights</b></p>
+      <p class="links"><a href="udupi-mangaluru/">Tonight's forecast</a><a href="udupi-mangaluru/outlook.html">Week and year outlook</a></p>
+    </li>
+  </ul></details>
+  <footer><p><b>Disclaimer.</b> These forecasts are built from the best available science and publicly available data: weather forecasts, tide predictions, ocean measurements and visitor reports. Bioluminescence is hard to predict, and no forecast can replace seeing the water for yourself. Please don't rely on them when deciding whether to spend money on travel or a tour. They are provided as is, with no guarantee of accuracy.</p><p><a href="contact.html" style="color:var(--glow)">Contact</a>: questions, corrections, or a place you'd like to see covered. · <a href="photo-tips.html" style="color:var(--glow)">Photo tips</a> for glowing water.</p></footer>
+</main>
+<script id="sites" type="application/json">[{"id":"grand-cayman-bio-bay","name":"Bio Bay, Grand Cayman","region":"Rum Point, Grand Cayman","lat":19.358,"lng":-81.268},{"id":"bocas-del-toro","name":"Bocas del Toro","region":"Bahía Almirante, Bocas del Toro, Panama","lat":9.32,"lng":-82.22},{"id":"brentwood-bay","name":"Brentwood Bay","region":"Saanich Inlet, British Columbia","lat":48.5745,"lng":-123.465},{"id":"ferry-reach","name":"Ferry Reach fireworms","region":"St. George's, Bermuda","lat":32.368,"lng":-64.713},{"id":"gippsland-lakes","name":"Gippsland Lakes","region":"East Gippsland, Victoria, Australia","lat":-37.88,"lng":147.8},{"id":"derwent-estuary","name":"Hobart and the Derwent","region":"Southeast Tasmania, Australia","lat":-42.88,"lng":147.36},{"id":"holbox","name":"Holbox","region":"Isla Holbox, Quintana Roo, Mexico","lat":21.53,"lng":-87.4},{"id":"hong-kong","name":"Hong Kong","region":"Sai Kung and Port Shelter, Hong Kong","lat":22.35,"lng":114.29},{"id":"indian-river-lagoon","name":"Indian River Lagoon","region":"Titusville and Merritt Island, Florida","lat":28.66,"lng":-80.76},{"id":"jervis-bay","name":"Jervis Bay","region":"South Coast, New South Wales, Australia","lat":-35.07,"lng":150.7},{"id":"krabi","name":"Krabi","region":"Andaman coast, Thailand","lat":8.03,"lng":98.82},{"id":"kuala-selangor","name":"Kuala Selangor","region":"Selangor, Malaysia","lat":3.34,"lng":101.25},{"id":"la-parguera","name":"La Parguera","region":"Lajas, Puerto Rico","lat":17.972,"lng":-67.015},{"id":"la-paz","name":"La Paz","region":"La Paz, Baja California Sur, Mexico","lat":24.33,"lng":-110.3},{"id":"laguna-grande","name":"Laguna Grande","region":"Fajardo, Puerto Rico","lat":18.381,"lng":-65.625},{"id":"laguna-manialtepec","name":"Laguna Manialtepec","region":"Puerto Escondido, Oaxaca, Mexico","lat":15.945,"lng":-97.19},{"id":"luminous-lagoon","name":"Luminous Lagoon","region":"Falmouth, Jamaica","lat":18.494,"lng":-77.63},{"id":"matsu-islands","name":"Matsu Islands","region":"Lienchiang County, Taiwan","lat":26.16,"lng":119.95},{"id":"mosquito-bay","name":"Mosquito Bay","region":"Vieques, Puerto Rico","lat":18.102,"lng":-65.446},{"id":"muscat","name":"Muscat","region":"Muscat coast, Oman","lat":23.55,"lng":58.65},{"id":"pingtan","name":"Pingtan Island","region":"Fujian, China","lat":25.45,"lng":119.78},{"id":"puget-sound","name":"Puget Sound","region":"Port Gamble Bay, Washington","lat":47.845,"lng":-122.58},{"id":"salt-river-bay","name":"Salt River Bay","region":"St. Croix, US Virgin Islands","lat":17.775,"lng":-64.753},{"id":"tomales-bay","name":"Tomales Bay","region":"Marin County, California","lat":38.19,"lng":-122.91},{"id":"toyama-bay","name":"Toyama Bay","region":"Toyama Prefecture, Japan","lat":36.77,"lng":137.28},{"id":"uae-east-coast","name":"UAE east coast","region":"Khor Fakkan to Dibba, Sharjah and Fujairah, UAE","lat":25.34,"lng":56.36},{"id":"udupi-mangaluru","name":"Udupi and Mangaluru","region":"Karnataka coast, India","lat":13.15,"lng":74.76}]</script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="map.js?v=55032a06"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c3ccfb037ad74b6b88115ebea0f3f883"}'></script>
+</body>
+</html>
