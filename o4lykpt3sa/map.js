@@ -77,6 +77,8 @@ const LIVE=new URLSearchParams(location.search).has('live');
 (LIVE?Promise.reject():Promise.race([fetch('odds.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()),new Promise((_,no)=>setTimeout(no,2500))]))
   .then(j=>{if(!j||!j.sites||Date.now()-Date.parse(j.generated)>3*36e5)return;
     for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};fromFile[id]=1;paint(id)}
-    queue.sort((a,b)=>(fromFile[a]||0)-(fromFile[b]||0))})
-  .catch(()=>{}).finally(next);
+    queue.sort((a,b)=>(fromFile[a]||0)-(fromFile[b]||0));
+    // On a data-saver or slow phone connection, keep the hourly numbers and skip the live re-check.
+    const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))for(const id of Object.keys(fromFile)){const i=queue.indexOf(id);if(i>=0)queue.splice(i,1)}})
+  .catch(()=>{}).finally(()=>{const go=()=>next();document.readyState==='complete'?setTimeout(go,300):addEventListener('load',()=>setTimeout(go,300),{once:true})});
 })();
