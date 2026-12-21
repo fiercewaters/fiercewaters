@@ -48,4 +48,5 @@ $('f').onsubmit=async e=>{e.preventDefault();const st=$('status');st.className='
     if(r.ok){st.className='ok';st.textContent='Thanks, your message was sent.';$('f').reset()}else{st.className='err';st.textContent=j.error||'Something went wrong. Please try again.'}}
   catch(err){st.className='err';st.textContent='Couldn’t reach the server. Please try again in a moment.'}
   $('send').disabled=false;try{if(window.turnstile&&ts!=null)turnstile.reset(ts)}catch(e){}};
-</script></body></html>
+</script><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c3ccfb037ad74b6b88115ebea0f3f883"}'></script>
+</body></html>
