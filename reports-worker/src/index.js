@@ -8,6 +8,7 @@
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
 import { screen } from './screen.js';
+import { aiScreen, NOTES } from './ai.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 import { refreshSsc } from './ssc.js';
@@ -78,12 +79,12 @@ async function list(url, env, cors) {
   const gap = (Date.parse(cur) - Date.parse(night)) / 864e5;
   if (!(gap >= -1 && gap <= PUBLIC_DAYS)) return json({ site, night, reports: [], note: 'Only recent nights are public.' }, 200, { ...cors, 'Cache-Control': 'public, max-age=3600' });
   const { results } = await env.DB.prepare(
-    'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0 ORDER BY at DESC LIMIT 500'
+    'SELECT score, location, at, text, verdict, reason, notes, screened_by FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0 ORDER BY at DESC LIMIT 500'
   ).bind(site, night).all();
   // Only descriptions that passed the check are sent back out.
   // Descriptions are checked again on every read, so a fix to the check also clears older reports.
   const reports = results.map((r) => {
-    const sc = r.text ? screen(r.text, r.score) : null;
+    const sc = r.text ? stored(r) : null;
     return {
       night, score: r.score, where: r.location, at: r.at,
       text: sc && sc.verdict === 'plausible' ? r.text : '',
@@ -124,7 +125,7 @@ async function submit(req, env, cors) {
   const now = Date.now(), night = nightKey(now, SITES[site]);
   const ipHash = await sha256(`${env.HASH_SALT || env.TURNSTILE_SECRET || 'dev'}|${night}|${ip}`);
 
-  const prev = await env.DB.prepare('SELECT at FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3').bind(site, night, client).first();
+  const prev = await env.DB.prepare('SELECT at, score, text, verdict, reason, notes, screened_by FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3').bind(site, night, client).first();
   if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'One moment, then send again.' }, 429, cors);
   if (!prev) {
     const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1 AND ip_hash = ?2').bind(night, ipHash).first();
@@ -133,19 +134,47 @@ async function submit(req, env, cors) {
     if (all && all.n >= MAX_PER_NIGHT) return json({ error: 'Reports are full for tonight.' }, 503, cors);
   }
 
-  const s = screen(text, score);
+  // The rules always run first (they catch links and swearing for free). Other descriptions go to the AI check when it's
+  // switched on, once per wording: changing only where you were reuses the last answer.
+  let s = screen(text, score), by = 'rules';
+  if (s && s.verdict !== 'abusive' && env.ANTHROPIC_API_KEY) {
+    const a = prev && prev.screened_by === 'ai' && prev.text === text && prev.score === score
+      ? { verdict: prev.verdict, reason: prev.reason, notes: parseNotes(prev.notes) }
+      : await aiScreen(env, { text, score, where, site });
+    if (a) { s = fixAi(a, score); by = 'ai'; }
+  }
   await env.DB.prepare(
-    `INSERT INTO reports (night, client, score, location, at, text, verdict, reason, ip_hash, site)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+    `INSERT INTO reports (night, client, score, location, at, text, verdict, reason, ip_hash, site, notes, screened_by)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
      ON CONFLICT (site, night, client) DO UPDATE SET score = excluded.score, location = excluded.location, at = excluded.at,
-       text = excluded.text, verdict = excluded.verdict, reason = excluded.reason, ip_hash = excluded.ip_hash`
-  ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash, site).run();
+       text = excluded.text, verdict = excluded.verdict, reason = excluded.reason, ip_hash = excluded.ip_hash,
+       notes = excluded.notes, screened_by = excluded.screened_by`
+  ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash, site,
+    s && s.notes && s.notes.length ? JSON.stringify(s.notes) : null, s ? by : null).run();
 
   const cnt = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0').bind(site, night).first();
   return json({
     ok: true, replaced: !!prev, count: cnt ? cnt.n : null,
     report: { site, night, score, where, at: now, text: s && s.verdict === 'plausible' ? text : '', hasText: !!text, screen: s },
   }, 200, cors);
+}
+
+// The screen result for a stored report: the AI's answer when it made one, otherwise the rules, run again on every
+// read so a fix to the rules also clears older reports. The rules' hard checks (links, swearing) always apply.
+function stored(r) {
+  const rule = screen(r.text, r.score);
+  if (r.screened_by !== 'ai' || !r.verdict || (rule && rule.verdict === 'abusive')) return rule;
+  return fixAi({ verdict: r.verdict, reason: r.reason || '', notes: parseNotes(r.notes) }, r.score);
+}
+function parseNotes(v) {
+  try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter((n) => NOTES.includes(n)) : []; } catch { return []; }
+}
+// A "saw nothing" report can only lower the odds, so it is never thrown out for its wording (as in screen.js).
+function fixAi(a, score) {
+  const out = { verdict: a.verdict, reason: a.reason };
+  if (score === 0 && a.verdict === 'implausible') { out.verdict = 'unclear'; }
+  if (a.notes && a.notes.length) out.notes = a.notes;
+  return out;
 }
 
 async function sha256(s) {

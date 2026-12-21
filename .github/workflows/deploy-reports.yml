@@ -30,6 +30,7 @@ jobs:
       TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
       ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
       ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v4
@@ -38,8 +39,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+
       - name: Test the spam rules
-        run: node test/screen.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs && node test/contact.test.mjs
+        run: node test/screen.test.mjs && node test/ai.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs && node test/contact.test.mjs
 
       - name: Check setup
         run: |
@@ -74,6 +78,25 @@ jobs:
       - name: Set the Ocean Networks Canada token
         if: env.SKIP == '0' && env.ONC_TOKEN != ''
         run: printf '%s' "$ONC_TOKEN" | npx wrangler secret put ONC_TOKEN
+
+      - name: Set the key for the AI description check
+        if: env.SKIP == '0' && env.ANTHROPIC_API_KEY != ''
+        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY
+
+      - name: Check the AI key works
+        if: env.SKIP == '0' && env.ANTHROPIC_API_KEY != ''
+        run: |
+          node -e '
+            import("@anthropic-ai/sdk").then(async ({ default: Anthropic }) => {
+              const c = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY.trim() });
+              try {
+                const r = await c.messages.create({ model: "claude-haiku-5-5", max_tokens: 16, output_config: { effort: "low" }, messages: [{ role: "user", content: "Reply with OK." }] });
+                console.log("AI key check: OK (" + r.model + ", stop " + r.stop_reason + ")");
+              } catch (e) {
+                console.log("::error::AI key check failed: HTTP " + e.status + " " + (e.error && e.error.error ? e.error.error.type : e.name) + ". Descriptions fall back to the word rules until this is fixed.");
+                process.exit(1);
+              }
+            });'
 
       - name: Set the key for the private report history
         if: env.SKIP == '0' && env.ADMIN_KEY != ''

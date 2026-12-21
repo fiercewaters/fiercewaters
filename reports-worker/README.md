@@ -14,7 +14,7 @@ It runs on Cloudflare's free plan. Reports are kept in a D1 database (Cloudflare
 - **Bot check.** Every report needs a Cloudflare Turnstile token. Most people never see a challenge.
 - **Only from the forecast page.** Reports sent from other websites are refused.
 - **Limits.** Each visitor gets one report per night, and can change it at most every two minutes. One connection can send reports for at most three visitors a night, and the whole site takes at most 2,000 reports a night.
-- **Description check.** `src/screen.js` sorts each description into one of four groups:
+- **Description check.** Word rules in `src/screen.js` run first and catch swearing, links, emails and phone numbers. When the GitHub secret `ANTHROPIC_API_KEY` is set, every other description then goes to Claude Haiku (`src/ai.js`), once, when the report is sent. It understands any language and notes conditions people mention (bright moon, lights nearby, cloud, rain, wind or chop, murky water). Its answer is stored with the report. If the call fails, or there's no key, the rules decide alone. It costs roughly $0.0001 per description. Each description lands in one of four groups:
   - *plausible*: it describes the water.
   - *unclear*: it isn't clearly about the water.
   - *implausible*: jokes, impossible colours or creatures, ALL CAPS, or a description that contradicts the rating.
@@ -31,6 +31,7 @@ It runs on Cloudflare's free plan. Reports are kept in a D1 database (Cloudflare
 |---|---|
 | `src/index.js` | The service itself. |
 | `src/screen.js` | The description rules. Edit the word lists here. |
+| `src/ai.js` | The AI description check (Claude Haiku), used when `ANTHROPIC_API_KEY` is set. |
 | `src/night.js` | Works out which evening a report belongs to. Reports sent before noon count for the night before. |
 | `migrations/` | The database table. |
 | `wrangler.toml` | Cloudflare settings. The database ID goes here. |
