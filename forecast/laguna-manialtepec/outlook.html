@@ -142,7 +142,6 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       </div>
       <div class="when"><label for="day">Evening of</label><input type="date" id="day"></div>
     </div>
-    <p class="preview" id="previewNote">Private preview. Weather comes from a forecast snapshot, and water temperature and salinity use the normal range for each date until a live water feed is connected.</p>
   </div>
   <svg class="water" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0d1a29"/><stop offset="1" stop-color="#0b131d"/></linearGradient>
@@ -188,7 +187,6 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
     </div>
     <div class="row" style="margin-top:22px;justify-content:space-between">
       <h2 style="margin:0;font-size:22px" id="logTitle">Tonight's reports</h2>
-      <button class="ghost" id="demoBtn">Try the filter with sample reports</button>
     </div>
     <div id="demoNote"></div>
     <div class="log" id="log"></div>
@@ -587,15 +585,12 @@ function render(){
   $('liveShare').textContent=`Live inputs: ${parts.filter(p=>LIVE_SRC.has(p.src)).reduce((a,p)=>a+p.w,0)} of 100 points`;
   $('parts').innerHTML=parts.map(p=>`<div class="part"><div><b>${esc(p.k)}</b> <small>${p.w} points</small></div><div class="pt">${esc(p.t)}${refHtml(p.k)}</div><div><div class="sbar"><i style="width:${Math.round(p.s*100)}%;background:${zone(p.s)}"></i></div><span class="tag${LIVE_SRC.has(p.src)?' live':''}">${esc(p.src)}</span></div></div>`).join('');
   const liveNow=WXSRC==='Open-Meteo';
-  $('wxNote').textContent=(WXT?(liveNow?`Weather data by Open-Meteo.com, updated ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.`:`Weather from ${WXSRC}, fetched ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.${liveState==='loading'?' Loading the live forecast…':liveState==='failed'?' The live forecast could not be reached, so this is a saved snapshot.':' A live feed comes with the public site.'}`):'No weather forecast loaded, so weather inputs are treated as average.')+(OBS.at&&(OBS.wind.size||OBS.chl||OBS.sscT)&&SITE.obsNote?' '+SITE.obsNote:'')+(SITE.climNote?' '+SITE.climNote:'');
-  if(LIVE_WX){const wat=parts.some(p=>p.src==='Estimated from air')?'Water temperature is estimated from recent air temperature, and visitor':!SITE.factors.some(f=>['temp','chl','diatom'].includes(f.k))?'Visitor':parts.some(p=>p.src==='Model, Salish Sea')?'Water inputs come from the SalishSeaCast model where it is current, otherwise the normal range for each date, and visitor':'Water inputs use the normal range for each date until a live water feed is connected, and visitor';
-    $('previewNote').textContent=`Preview, not yet public. ${liveNow?'Weather is live from Open-Meteo.':liveState==='loading'?'Loading the live weather forecast.':'Weather comes from a saved forecast snapshot.'} ${wat} reports ${REPORTS_API?'are a test run, so they may be cleared.':'are switched off for now.'}`}
+  $('wxNote').textContent=(WXT?(liveNow?`Weather data by Open-Meteo.com, updated ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.`:`Weather from ${WXSRC}, fetched ${fmtW(WXT)}, covering nights up to ${df.format(new Date(WXEND-12*36e5))}.${liveState==='loading'?' Loading the live forecast…':liveState==='failed'?' The live forecast could not be reached, so this is a saved snapshot.':''}`):'No weather forecast loaded, so weather inputs are treated as average.')+(OBS.at&&(OBS.wind.size||OBS.chl||OBS.sscT)&&SITE.obsNote?' '+SITE.obsNote:'')+(SITE.climNote?' '+SITE.climNote:'');
   const lastNight=nk!==today;
   $('tRep').textContent=!showRep?'Visitor reports only cover the current night.':pool.length?`${pool.length} report${pool.length>1?'s':''} ${lastNight?'from last night':'tonight'}${pool.length>=2?`, mostly ${LABELS[[...pool.map(r=>r.score)].sort((a,b)=>a-b)[Math.floor((pool.length-1)/2)]].toLowerCase()}`:''}, counted as ${ix.W.toFixed(1)} after filtering.`:`No reports yet ${lastNight?'from last night':'tonight'}. Be the first.`;
   $('logTitle').textContent=lastNight?'Last night\'s reports':'Tonight\'s reports';
   $('repSub').textContent=(lastNight?'Reports sent before noon count toward last night. ':'')+SITE.repHint+(state.api?' Tap a rating to send it. You can add details after.':'');
   $('demoNote').innerHTML=state.demo?'<p class="demo">Showing made-up sample reports to demonstrate the filter. Nothing here is real or saved.</p>':'';
-  $('demoBtn').textContent=state.demo?'Back to real reports':'Try the filter with sample reports';
   const sorted=[...rs].sort((a,b)=>b.at-a.at);
   $('log').innerHTML=sorted.length?sorted.map(r=>{const loc=(WHERE.find(x=>x[0]===r.where)||WHERE[2])[1],pc=Math.round(r.w/1.2*100);
     const txt=r.text&&r.screen&&r.screen.verdict==='plausible'?`<div class="txt">“${esc(r.text)}”</div>`:(r.text||r.hasText)?`<div class="txt" style="color:var(--mut)">${r.screen?'Description not shown':'Description hidden until checked'}</div>`:'';
@@ -725,7 +720,7 @@ $('scores').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(state.api&&!state.sentOnce&&!state.sending)sendApi()}); // one tap sends; where and a description can follow
 $('where').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.where=b.dataset.w;setPick()});
 $('day').addEventListener('change',e=>{if(e.target.value){state.day=e.target.value;render()}});
-$('demoBtn').addEventListener('click',()=>{state.demo=state.demo?null:demoSet();render()});
+
 
 async function screen(r){
   if(!state.sample||!r.text)return null;
