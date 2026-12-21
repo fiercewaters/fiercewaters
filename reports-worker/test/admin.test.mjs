@@ -58,3 +58,8 @@ console.log('admin key encoding tests passed');
   assert.equal((await post({ ...good, site: 'nowhere' }, KEY)).status, 400);
   lastSql = ''; await get(`/reports?site=brentwood-bay&night=${back(1)}`); assert.match(lastSql, /removed = 0/);
   console.log('admin remove tests passed'); }
+// Weekly counts for the list page.
+{ const DB3 = { prepare(sql) { return { bind(...a) { return { all: async () => ({ results: [{ site: 'brentwood-bay', n: 3 }, { site: 'krabi', n: 2 }] }) }; } }; } };
+  const r = await worker.fetch(new Request('https://w.example/counts'), { DB: DB3 });
+  const j = await r.json(); assert.equal(j.week, 5); assert.equal(j.sites.krabi, 2);
+  console.log('counts tests passed'); }

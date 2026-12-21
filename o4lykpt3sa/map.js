@@ -23,6 +23,12 @@ function best(){const known=S.filter(x=>val(x.id)!=null),el=document.getElementB
     if(b&&v.length){const m=Math.max(...v);b.textContent=`best tonight ${Math.round(m*100)}%`;b.style.color=zone(m)}}
   if(!el||!known.length)return;el.hidden=false;
   el.querySelector('ol').innerHTML=known.sort((a,b)=>val(b.id)-val(a.id)).slice(0,5).map(x=>`<li><a href="${x.id}/"><b>${esc(x.name)}</b><span>${esc(x.region)}</span><i style="color:${zone(val(x.id))}">${odds[x.id].seen?'good glow seen':Math.round(val(x.id)*100)+'%'}</i></a></li>`).join('')+(known.length<S.length?`<li class="more">Still working out ${S.length-known.length} more…</li>`:'')}
+// "Where to go this month": the five best locations over the next 30 nights.
+function bestMonth(){const el=document.getElementById('bestmonth'),k=S.filter(x=>month[x.id]!=null);if(!el||k.length<3)return;el.hidden=false;
+  el.querySelector('ol').innerHTML=k.sort((a,b)=>month[b.id]-month[a.id]).slice(0,5).map(x=>`<li><a href="${x.id}/outlook.html"><b>${esc(x.name)}</b><span>${esc(x.region)}</span><i style="color:${zone(month[x.id])}">${Math.round(month[x.id]*100)}%</i></a></li>`).join('')}
+// How many visitor reports came in this week, across every location.
+{const sec=document.getElementById('besttonight'),api=sec&&sec.dataset.api;
+  if(api)fetch(api+'/counts').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.week>0)document.getElementById('repcount').textContent=` ${j.week} visitor report${j.week===1?'':'s'} this week.`}).catch(()=>{})}
 if(window.L){
   const map=window.glowMap=L.map('map',{worldCopyJump:true,scrollWheelZoom:false,attributionControl:true});
   // OpenStreetMap's own tiles (no key needed), darkened with a CSS filter to match the page.
@@ -62,12 +68,13 @@ if(window.L){
 }
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data.glow!=='string')return;const d=e.data;
   if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;
+  if(typeof d.m==='number'&&d.wx!=='loading'){month[d.glow]=d.m;bestMonth()}
   if(!((d.wx==='loading'||d.rep===false)&&fromFile[d.glow])){odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow)}
-  if(d.wx!=='loading'&&d.rep!==false){final[d.glow]=odds[d.glow];if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
+  if(d.wx!=='loading'&&d.rep!==false){final[d.glow]={...odds[d.glow],m:month[d.glow]};if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
 // Odds are worked out every hour and saved in odds.json, so they show at once. Every location is then worked
 // out again here in the browser and updated, so the map always agrees with the forecast pages. A file more
 // than 3 hours old is ignored. ?live skips the file.
-const final=window.glowOdds={},fromFile={};
+const final=window.glowOdds={},fromFile={},month={};
 const frames={},queue=S.map(s=>s.id);let running=0;
 function done(id){const f=frames[id];if(!f)return;clearTimeout(f.t);f.el.remove();delete frames[id];running--;next()}
 function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
@@ -75,7 +82,9 @@ function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&
   frames[id]={el,t:setTimeout(()=>done(id),20000)};running++;document.body.appendChild(el)}}
 const LIVE=new URLSearchParams(location.search).has('live');
 (LIVE?Promise.reject():Promise.race([fetch('odds.json?h='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()),new Promise((_,no)=>setTimeout(no,2500))]))
-  .then(j=>{if(!j||!j.sites||Date.now()-Date.parse(j.generated)>3*36e5)return;
+  .then(j=>{if(!j||!j.sites)return;const age=Date.now()-Date.parse(j.generated);
+    if(age<48*36e5){for(const[id,o]of Object.entries(j.sites))if(typeof o.m==='number'&&month[id]==null)month[id]=o.m;bestMonth()}
+    if(age>3*36e5)return;
     for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};fromFile[id]=1;paint(id)}
     queue.sort((a,b)=>(fromFile[a]||0)-(fromFile[b]||0));
     // On a data-saver or slow phone connection, keep the hourly numbers and skip the live re-check.

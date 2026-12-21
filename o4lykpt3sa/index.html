@@ -46,11 +46,11 @@ footer b{color:var(--ink)}
 #map{height:min(56vh,460px);margin-top:18px;border-radius:16px;border:1px solid var(--line);background:#0e1a28}
 .darktiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 .maphint{color:var(--mut);font-size:14px;margin:8px 0 0}
-#besttonight{margin-top:22px}#besttonight h2,.alltitle{font-size:22px}.alltitle{margin-top:28px}
-#besttonight ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
-#besttonight li a{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
-#besttonight li a:hover{border-color:var(--glow)}#besttonight b{font-weight:600;line-height:1.3}#besttonight span{color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
-#besttonight i{font:700 20px Outfit,system-ui,sans-serif;font-style:normal;margin-top:auto;padding-top:6px}#besttonight li.more{color:var(--mut);font-size:13px;align-self:center}
+.best{margin-top:22px}.best h2,.alltitle{font-size:22px}.alltitle{margin-top:28px}
+.best ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.best li a{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.best li a:hover{border-color:var(--glow)}.best b{font-weight:600;line-height:1.3}.best span{color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
+.best i{font:700 20px Outfit,system-ui,sans-serif;font-style:normal;margin-top:auto;padding-top:6px}.best li.more{color:var(--mut);font-size:13px;align-self:center}
 details.group{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#0f1b2a}
 details.group summary{cursor:pointer;padding:14px 18px;font:600 18px Figtree,system-ui,sans-serif;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 details.group summary::-webkit-details-marker{display:none}details.group summary:before{content:"\25B8";color:var(--glow);transition:transform .2s}details.group[open] summary:before{transform:rotate(90deg)}
@@ -82,7 +82,8 @@ details.group ul{margin:0;padding:0 12px 12px}
 <main class="wrap">
   <div id="map" role="region" aria-label="Map of forecast locations"></div>
   <p class="maphint">Hover over a pin for tonight's odds, and click it to open that forecast. Every location is also listed below, by region.</p>
-  <section id="besttonight" hidden><h2>Best tonight</h2><p class="maphint" style="margin:2px 0 8px">The chance of a good display tonight: glow bright enough to be worth the trip.</p><ol></ol></section>
+  <section id="besttonight" class="best" data-api="https://glow-reports.fiercewaters.workers.dev" hidden><h2>Best tonight</h2><p class="maphint" style="margin:2px 0 8px">The chance of a good display tonight: glow bright enough to be worth the trip.<span id="repcount"></span></p><ol></ol></section>
+  <section id="bestmonth" class="best" hidden><h2>Where to go this month</h2><p class="maphint" style="margin:2px 0 8px">The average chance of a good display over the next 30 nights.</p><ol></ol></section>
   <h2 class="alltitle">All locations</h2>
   <details class="group"><summary><span class="gname">North America</span> <span class="gcount">4 locations</span> <span class="gbest"></span></summary>
   <ul>
@@ -295,7 +296,7 @@ details.group ul{margin:0;padding:0 12px 12px}
 </main>
 <script id="sites" type="application/json">[{"id":"grand-cayman-bio-bay","name":"Bio Bay, Grand Cayman","region":"Rum Point, Grand Cayman","lat":19.358,"lng":-81.268},{"id":"bocas-del-toro","name":"Bocas del Toro","region":"Bahía Almirante, Bocas del Toro, Panama","lat":9.32,"lng":-82.22},{"id":"brentwood-bay","name":"Brentwood Bay","region":"Saanich Inlet, British Columbia","lat":48.5745,"lng":-123.465},{"id":"ferry-reach","name":"Ferry Reach fireworms","region":"St. George's, Bermuda","lat":32.368,"lng":-64.713},{"id":"gippsland-lakes","name":"Gippsland Lakes","region":"East Gippsland, Victoria, Australia","lat":-37.88,"lng":147.8},{"id":"derwent-estuary","name":"Hobart and the Derwent","region":"Southeast Tasmania, Australia","lat":-42.88,"lng":147.36},{"id":"holbox","name":"Holbox","region":"Isla Holbox, Quintana Roo, Mexico","lat":21.53,"lng":-87.4},{"id":"hong-kong","name":"Hong Kong","region":"Sai Kung and Port Shelter, Hong Kong","lat":22.35,"lng":114.29},{"id":"indian-river-lagoon","name":"Indian River Lagoon","region":"Titusville and Merritt Island, Florida","lat":28.66,"lng":-80.76},{"id":"jervis-bay","name":"Jervis Bay","region":"South Coast, New South Wales, Australia","lat":-35.07,"lng":150.7},{"id":"krabi","name":"Krabi","region":"Andaman coast, Thailand","lat":8.03,"lng":98.82},{"id":"kuala-selangor","name":"Kuala Selangor","region":"Selangor, Malaysia","lat":3.34,"lng":101.25},{"id":"la-parguera","name":"La Parguera","region":"Lajas, Puerto Rico","lat":17.972,"lng":-67.015},{"id":"la-paz","name":"La Paz","region":"La Paz, Baja California Sur, Mexico","lat":24.33,"lng":-110.3},{"id":"laguna-grande","name":"Laguna Grande","region":"Fajardo, Puerto Rico","lat":18.381,"lng":-65.625},{"id":"laguna-manialtepec","name":"Laguna Manialtepec","region":"Puerto Escondido, Oaxaca, Mexico","lat":15.945,"lng":-97.19},{"id":"luminous-lagoon","name":"Luminous Lagoon","region":"Falmouth, Jamaica","lat":18.494,"lng":-77.63},{"id":"matsu-islands","name":"Matsu Islands","region":"Lienchiang County, Taiwan","lat":26.16,"lng":119.95},{"id":"mosquito-bay","name":"Mosquito Bay","region":"Vieques, Puerto Rico","lat":18.102,"lng":-65.446},{"id":"muscat","name":"Muscat","region":"Muscat coast, Oman","lat":23.55,"lng":58.65},{"id":"pingtan","name":"Pingtan Island","region":"Fujian, China","lat":25.45,"lng":119.78},{"id":"puget-sound","name":"Puget Sound","region":"Port Gamble Bay, Washington","lat":47.845,"lng":-122.58},{"id":"salt-river-bay","name":"Salt River Bay","region":"St. Croix, US Virgin Islands","lat":17.775,"lng":-64.753},{"id":"tomales-bay","name":"Tomales Bay","region":"Marin County, California","lat":38.19,"lng":-122.91},{"id":"toyama-bay","name":"Toyama Bay","region":"Toyama Prefecture, Japan","lat":36.77,"lng":137.28},{"id":"uae-east-coast","name":"UAE east coast","region":"Khor Fakkan to Dibba, Sharjah and Fujairah, UAE","lat":25.34,"lng":56.36},{"id":"udupi-mangaluru","name":"Udupi and Mangaluru","region":"Karnataka coast, India","lat":13.15,"lng":74.76}]</script>
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="map.js?v=0fa5dfbf"></script>
+<script src="map.js?v=55032a06"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c3ccfb037ad74b6b88115ebea0f3f883"}'></script>
 </body>
 </html>

@@ -14,7 +14,7 @@ await p.waitForFunction((n) => window.glowOdds && Object.keys(window.glowOdds).l
 const odds = await p.evaluate(() => window.glowOdds || {});
 await b.close();
 const sites = {};
-for (const [id, o] of Object.entries(odds)) if (typeof o.p === 'number') sites[id] = { p: Math.round(o.p * 1000) / 1000, seen: !!o.seen };
+for (const [id, o] of Object.entries(odds)) if (typeof o.p === 'number') sites[id] = { p: Math.round(o.p * 1000) / 1000, seen: !!o.seen, ...(typeof o.m === 'number' ? { m: Math.round(o.m * 1000) / 1000 } : {}) };
 console.log(`${Object.keys(sites).length} of ${n} locations`, errs.length ? `page errors: ${errs.join('; ')}` : '');
 if (Object.keys(sites).length < n / 2) { console.error('Too few locations worked out; keeping the old file.'); process.exit(1); }
 fs.writeFileSync(out, JSON.stringify({ generated: new Date().toISOString(), sites }) + '\n');

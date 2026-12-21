@@ -117,7 +117,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 .scores{grid-template-columns:repeat(3,minmax(0,1fr))}.rep{grid-template-columns:44px minmax(0,1fr)}.rep .w{grid-column:1/-1}.wlab{text-align:left}}
 @media(max-width:380px){.grid{grid-template-columns:minmax(0,1fr)}}
 :root[data-page=outlook] #home,:root[data-page=outlook] .when,:root[data-page=outlook] #previewNote,:root[data-page=outlook] .home-only,:root[data-page=home] #outlook,:root[data-page=home] .outlook-only{display:none}
-.navline{margin:8px 0 0;font-size:15px}.phototip{margin:4px 0 0;font-size:14px;color:var(--mut)}.tours{display:inline;border:0;padding:0;margin:0;background:none}.tours summary{cursor:pointer;list-style:none;display:inline;font:inherit;min-height:0}.tours summary:focus-visible .nav{outline:2px solid var(--glow);outline-offset:2px}.tours summary::-webkit-details-marker{display:none}.tours summary::after{content:"\25BE";color:var(--glow);display:inline-block;margin-left:4px}.tours[open] summary::after{content:"\25B4"}.tourlist{margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(92,225,230,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px}.tourlist ul{margin:0;padding:0;list-style:none}.tourlist li{margin:4px 0}.tourlist .tn{color:var(--mut)}.tourlist .fine{margin:8px 0 0;font-size:13px;color:var(--mut)}.navline .sep{color:var(--mut)}.nav{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.nav:hover{color:var(--ink)}
+.navline{margin:8px 0 0;font-size:15px}.mnav{border:0;padding:0;margin:0}.mnav>summary{display:none}@media(max-width:600px){#sub{display:none}.mnav{margin-top:8px}.mnav>summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font:600 14px Figtree,system-ui,sans-serif;color:var(--glow);list-style:none;cursor:pointer}.mnav>summary::-webkit-details-marker{display:none}.mnav>summary::before{content:"\2630"}.mnav[open]>summary::before{content:"\2715"}.mnav .navline{display:flex;flex-direction:column;gap:10px;padding:10px 2px 4px}.mnav .navline>.sep{display:none}.mnav .tours>summary .sep{display:none}header{padding-top:16px}.brand{margin:-6px 0 6px}h1{font-size:30px}#previewNote{display:none}.top{gap:8px 16px;align-items:center}}.better{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-size:15px;color:var(--mut);text-align:left}.better b{color:var(--ink)}.better a{color:var(--glow)}.better p{margin:4px 0}.phototip{margin:4px 0 0;font-size:14px;color:var(--mut)}.tours{display:inline;border:0;padding:0;margin:0;background:none}.tours summary{cursor:pointer;list-style:none;display:inline;font:inherit;min-height:0}.tours summary:focus-visible .nav{outline:2px solid var(--glow);outline-offset:2px}.tours summary::-webkit-details-marker{display:none}.tours summary::after{content:"\25BE";color:var(--glow);display:inline-block;margin-left:4px}.tours[open] summary::after{content:"\25B4"}.tourlist{margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(92,225,230,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px}.tourlist ul{margin:0;padding:0;list-style:none}.tourlist li{margin:4px 0}.tourlist .tn{color:var(--mut)}.tourlist .fine{margin:8px 0 0;font-size:13px;color:var(--mut)}.navline .sep{color:var(--mut)}.nav{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.nav:hover{color:var(--ink)}
 #outlook .sub{max-width:72ch}
 .peak{font-size:16px;margin:12px 0 0;max-width:72ch}.peak b{font-weight:600}
 .chart{position:relative;margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:8px 6px 4px}
@@ -138,7 +138,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <div>
         <h1><span class="home-only">Brentwood Bay glow forecast</span><span class="outlook-only">Brentwood Bay glow outlook</span></h1>
         <p class="sub" id="sub"><span class="home-only">Will the water glow tonight? Odds for the evening and overnight, from the marina dock.</span><span class="outlook-only">The week ahead and the year at a glance, from the same forecast.</span></p>
-        <div class="navline"><a class="nav home-only" href="outlook.html">See the week ahead and the year at a glance</a><a class="nav outlook-only" href="./">Back to tonight's forecast</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../">All locations</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../photo-tips.html?from=brentwood-bay">Photo tips</a><details class="tours"><summary><span class="sep" aria-hidden="true"> · </span><span class="nav">Book a glow tour</span></summary><div class="tourlist"><ul><li><a class="nav" href="https://www.pacificapaddle.com/glowtours" target="_blank" rel="noopener nofollow">Pacifica Paddle Sports</a> <span class="tn">(kayak glow tours)</span></li><li><a class="nav" href="https://bluejellyfishsupadventures.rezdy.com/559088/bioluminescence-glow-tour" target="_blank" rel="noopener nofollow">Blue Jellyfish SUP Adventures</a> <span class="tn">(paddleboard, ages 16+)</span></li></ul><p class="fine">Tours are run by these local operators, not by Ocean Glow.</p></div></details></div>
+        <details class="mnav" open><summary>Menu</summary><div class="navline"><a class="nav home-only" href="outlook.html">See the week ahead and the year at a glance</a><a class="nav outlook-only" href="./">Back to tonight's forecast</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../">All locations</a><span class="sep" aria-hidden="true"> · </span><a class="nav" href="../photo-tips.html?from=brentwood-bay">Photo tips</a><details class="tours"><summary><span class="sep" aria-hidden="true"> · </span><span class="nav">Book a glow tour</span></summary><div class="tourlist"><ul><li><a class="nav" href="https://www.pacificapaddle.com/glowtours" target="_blank" rel="noopener nofollow">Pacifica Paddle Sports</a> <span class="tn">(kayak glow tours)</span></li><li><a class="nav" href="https://bluejellyfishsupadventures.rezdy.com/559088/bioluminescence-glow-tour" target="_blank" rel="noopener nofollow">Blue Jellyfish SUP Adventures</a> <span class="tn">(paddleboard, ages 16+)</span></li></ul><p class="fine">Tours are run by these local operators, not by Ocean Glow.</p></div></details></div></details>
       </div>
       <div class="when"><label for="day">Evening of</label><input type="date" id="day"></div>
     </div>
@@ -160,6 +160,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <p class="verdict" id="verdict">Working out tonight's odds…</p>
       <p class="sub" id="why"></p>
       <p class="sub" id="recent"></p>
+      <div class="better" id="better" hidden></div>
       <div class="facts" id="facts"></div>
       <p class="disc"><a href="#disclaimer">Disclaimer</a></p>
     </div>
@@ -199,7 +200,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
       <div id="parts"></div>
       <p class="status" id="wxNote"></p>
     </details>
-    <details open><summary>How the forecast works</summary>
+    <details><summary>How the forecast works</summary>
       <p><b>Season and bloom timing.</b> Saanich Inlet glows mostly from April to October, peaking in late summer. Plankton blooms tend to follow the biggest tides by about 9 to 14 days, likely because strong tides stir nutrients up over the sill at the inlet mouth. The gauge rises in that window, a little more after an unusually big tide. Tides are calculated for Patricia Bay from constants fitted to Canadian Hydrographic Service predictions. Here the biggest tides follow the moon's monthly swing north and south of the equator as well as new and full moon, so they don't always line up with the moon phase. <span class="refs"><a href="https://manuscript.isc.ac/Inventory/10/2263649.htm" target="_blank" rel="noopener">Source: Price &amp; Pospelova 2011</a> · <a href="https://dspace.library.uvic.ca/items/7a0b070b-c0b2-4d52-8299-6fc81db3a716" target="_blank" rel="noopener">Source: Reyda-Molnar 2023</a></span></p>
       <p><b>Darkness.</b> Calculated for Brentwood Bay from the sun and moon: how bright the moon is, whether it is up between nautical dusk and 2 AM, and how much cloud covers it on nights with a forecast.</p>
       <p><b>Conditions.</b> Seven inputs weighted by the strength of the research behind them: recent sunshine (25 points), calm water (20; wind from the east and southeast counts for less, since the bay is sheltered from it, while southwest, west and north winds count in full), water temperature compared with normal (17), a recent diatom pulse that feeds glowing plankton (12), weather while you watch (12), recent rain (10) and chlorophyll (4). Water readings are scored against the normal range for each date from 1960 to 2021 measurements in the inlet, so a warm August only counts if it is warm for August. Where the SalishSeaCast model of the Salish Sea (University of British Columbia) is current, its water temperature, salinity and diatoms are used instead, compared with the model's own normals and counted for half, because the model only roughly tracks the inlet. The research behind each input is linked under “What's behind the conditions gauge” above.</p>
@@ -336,6 +337,7 @@ function fullMoonAt(k){const T=k/1236.85,D=rad,E=1-0.002516*T-0.0000074*T*T,
   return(jde-2440587.5)*dayMs-69e3}
 function fullMoonBefore(t){let k=Math.floor(((t/dayMs+2440587.5)-2451550.09766)/29.530588861-0.5)+0.5;
   while(fullMoonAt(k)>t)k--;while(fullMoonAt(k+1)<=t)k++;return{t:fullMoonAt(k),next:fullMoonAt(k+1)}}
+const ALL_SITES={"bocas-del-toro":"Bocas del Toro","brentwood-bay":"Brentwood Bay","derwent-estuary":"Hobart and the Derwent","ferry-reach":"Ferry Reach fireworms","gippsland-lakes":"Gippsland Lakes","grand-cayman-bio-bay":"Bio Bay, Grand Cayman","holbox":"Holbox","hong-kong":"Hong Kong","indian-river-lagoon":"Indian River Lagoon","jervis-bay":"Jervis Bay","krabi":"Krabi","kuala-selangor":"Kuala Selangor","la-parguera":"La Parguera","la-paz":"La Paz","laguna-grande":"Laguna Grande","laguna-manialtepec":"Laguna Manialtepec","luminous-lagoon":"Luminous Lagoon","matsu-islands":"Matsu Islands","mosquito-bay":"Mosquito Bay","muscat":"Muscat","pingtan":"Pingtan Island","puget-sound":"Puget Sound","salt-river-bay":"Salt River Bay","tomales-bay":"Tomales Bay","toyama-bay":"Toyama Bay","uae-east-coast":"UAE east coast","udupi-mangaluru":"Udupi and Mangaluru"};
 const LUNAR=SITE.season.lunar||null,LWIN=SITE.season.window||null;
 function lunarNight(ds){const dl=daylight(ds),ss=dl?dl.set:localNoon(ds)+6*36e5,fm=fullMoonBefore(ss+dayMs/2);
   return{n:Math.ceil((ss-fm.t)/dayMs-1e-9),fm:fm.t,next:fm.next}}
@@ -560,11 +562,12 @@ function render(){
   if(seenNow)overall=1;
   gauge($('gAll'),overall,{label:'Chance of a good display tonight',text:seenNow?'Good glow seen':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState,rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
   $('verdict').textContent=seenNow?`${dayName}: a good display has been seen`:`${dayName}: `+(overall>=.6?'a good display is likely':overall>=.35?'worth a look if you\'re nearby':overall>=.15?'a good display is a long shot':'a good display is unlikely');
+  better(day,isToday,overall,seenNow);
   const ph=s.base>=.7?'peak season':s.base>=.4?'in season':s.base>=.15?'shoulder season':'off season';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
@@ -590,7 +593,7 @@ function render(){
   const lastNight=nk!==today;
   $('tRep').textContent=!showRep?'Visitor reports only cover the current night.':pool.length?`${pool.length} report${pool.length>1?'s':''} ${lastNight?'from last night':'tonight'}${pool.length>=2?`, mostly ${LABELS[[...pool.map(r=>r.score)].sort((a,b)=>a-b)[Math.floor((pool.length-1)/2)]].toLowerCase()}`:''}, counted as ${ix.W.toFixed(1)} after filtering.`:`No reports yet ${lastNight?'from last night':'tonight'}. Be the first.`;
   $('logTitle').textContent=lastNight?'Last night\'s reports':'Tonight\'s reports';
-  $('repSub').textContent=(lastNight?'Reports sent before noon count toward last night. ':'')+SITE.repHint;
+  $('repSub').textContent=(lastNight?'Reports sent before noon count toward last night. ':'')+SITE.repHint+(state.api?' Tap a rating to send it. You can add details after.':'');
   $('demoNote').innerHTML=state.demo?'<p class="demo">Showing made-up sample reports to demonstrate the filter. Nothing here is real or saved.</p>':'';
   $('demoBtn').textContent=state.demo?'Back to real reports':'Try the filter with sample reports';
   const sorted=[...rs].sort((a,b)=>b.at-a.at);
@@ -615,6 +618,27 @@ const sdf=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'num
   myf=new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'});
 const DT=ds=>new Date(ds+'T12:00Z'),P100=p=>Math.round(p*100)+'%',f1=x=>x.toFixed(1);
 const wxWord=r=>r.c>1.05?'better than typical weather':r.c<.95?'worse than typical weather':'typical weather';
+
+/* ---- when tonight looks poor: a better night this week, the glow season here, and the best place elsewhere ---- */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function seasonText(){const mx=Math.max(...SEASON),th=Math.max(.4,.6*mx),on=SEASON.map(v=>v>=th);
+  if(on.every(Boolean))return'The glow comes all year here.';if(!on.some(Boolean))return'';
+  let s=on.findIndex((v,i)=>v&&!on[(i+11)%12]);const runs=[];
+  for(let k=0;k<12;k++){const i=(s+k)%12;if(on[i]&&!on[(i+11)%12])runs.push([i,i]);else if(on[i])runs[runs.length-1][1]=i}
+  return'Glow season here: '+runs.map(([a,b])=>a===b?MON[a]:`${MON[a]} to ${MON[b]}`).join(' and ')+'.'}
+let ELSE=null;
+function loadElse(){if(ELSE)return;ELSE={};fetch('../odds.json?h='+Math.floor(Date.now()/36e5)).then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&j.sites&&Date.now()-Date.parse(j.generated)<8*36e5){ELSE=j.sites;render()}}).catch(()=>{})}
+function better(day,isToday,overall,seenNow){const el=$('better');
+  if(!isToday||seenNow||overall>=.35||EMBED){el.hidden=true;return}
+  const out=[],nk=nightKey();
+  const wk=Array.from({length:7},(_,k)=>{const d=addDays(nk,k),M=modelFor(d),per=persistFor(d,M.model);return{d,k,p:per?per.p:M.model}}).slice(1);
+  const b=wk.reduce((x,r)=>r.p>x.p?r:x,wk[0]);
+  if(b&&b.p>=overall+.05)out.push(`Best night this week: <a href="./?date=${b.d}"><b>${esc(ldf.format(DT(b.d)))}</b></a>, ${P100(b.p)}.`);
+  const st=seasonText();if(st)out.push(esc(st));
+  loadElse();const alt=Object.entries(ELSE||{}).filter(([id,o])=>id!==SITE.id&&ALL_SITES[id]&&typeof o.p==='number').sort((x,y)=>y[1].p-x[1].p)[0];
+  if(alt&&alt[1].p>=overall+.1)out.push(`Glowing elsewhere tonight: <a href="../${alt[0]}/"><b>${esc(ALL_SITES[alt[0]])}</b></a>, ${alt[1].seen?'good glow seen':P100(alt[1].p)}.`);
+  el.innerHTML=out.map(x=>`<p>${x}</p>`).join('');el.hidden=!out.length}
 function olRows(){const nk=nightKey();
   return Array.from({length:365},(_,k)=>{const d=addDays(nk,k),M=modelFor(d);
     const per=persistFor(d,M.model);
@@ -697,7 +721,8 @@ function demoSet(){const nk=nightKey(),TN=modelFor(nk),t0=TN.n.dusk,base=Math.ro
 /* ---- input ---- */
 function setPick(){for(const b of $('scores').children)b.setAttribute('aria-pressed',String(+b.dataset.s===state.pick));
   for(const b of $('where').children)b.setAttribute('aria-pressed',String(b.dataset.w===state.where));$('send').disabled=state.pick==null||!(state.db||state.api)}
-$('scores').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.pick=+b.dataset.s;setPick()});
+$('scores').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.pick=+b.dataset.s;setPick();
+  if(state.api&&!state.sentOnce&&!state.sending)sendApi()}); // one tap sends; where and a description can follow
 $('where').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.where=b.dataset.w;setPick()});
 $('day').addEventListener('change',e=>{if(e.target.value){state.day=e.target.value;render()}});
 $('demoBtn').addEventListener('click',()=>{state.demo=state.demo?null:demoSet();render()});
@@ -728,6 +753,7 @@ $('send').addEventListener('click',async()=>{
   setPick()});
 
 render();
+{const mq=matchMedia('(max-width:600px)'),mn=document.querySelector('.mnav');if(mn){const f=()=>{mn.open=!mq.matches};f();mq.addEventListener('change',f)}}
 
 /* ---- newer weather file beside the page, when one has been published ---- */
 if(LIVE_WX)fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LNG}&hourly=cloud_cover,wind_speed_10m,precipitation,wind_direction_10m${SITE.waterFromAir?',temperature_2m':''}&wind_speed_unit=ms&timezone=GMT&past_days=${SITE.wxPastDays||1}&forecast_days=8`,{cache:'no-store'})
@@ -764,22 +790,24 @@ async function loadObs(){
 function tsToken(){try{return window.turnstile&&state.ts!=null?turnstile.getResponse(state.ts)||'':''}catch(err){return''}}
 async function sendApi(){
   if(state.pick==null)return;
-  if(Date.now()-state.lastSend<120e3){$('status').textContent='Please wait a couple of minutes before changing your report.';return}
-  let token='';
+  if(state.sending)return;if(Date.now()-state.lastSend<5e3){$('status').textContent='One moment, then tap Update report again.';return}
+  state.sending=true;let token='';
   if(TURNSTILE_KEY){for(let i=0;i<20&&!(token=tsToken());i++){$('status').textContent='Checking you\'re not a robot…';await new Promise(f=>setTimeout(f,300))}
-    if(!token){$('status').textContent='Please complete the check above, then send again.';return}}
+    if(!token){state.sending=false;$('status').textContent='Please complete the check above, then tap Send report.';return}}
   $('send').disabled=true;$('status').textContent='Sending…';
   try{const res=await fetch(`${REPORTS_API}/reports`,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({site:SITE.id,client:state.uid,score:state.pick,where:state.where,text:$('txt').value.trim().slice(0,280),token})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok){$('status').textContent=j.error||'Could not save your report. Try again in a moment.'}
-    else{state.lastSend=Date.now();$('txt').value='';const v=j.report&&j.report.screen&&j.report.screen.verdict;
+    else{const first=!state.sentOnce;state.sentOnce=true;state.lastSend=Date.now();const v=j.report&&j.report.screen&&j.report.screen.verdict;
+      if(j.report&&j.report.text)$('txt').value='';$('send').textContent='Update report';
+      const n=Number.isInteger(j.count)&&j.count>0?j.count:null,one=n?(n===1?' You\'re the first report tonight.':` You're one of ${n} reports tonight.`):'';
       $('status').textContent=state.where==='away'?`Thanks. Reports from outside ${SITE.water} are kept but don't count toward this forecast.`:
         v==='abusive'?'Your report was saved, but the description was flagged, so it won\'t count.':
-        j.replaced?'Thanks, your report is updated.':'Thanks, your report is in. Sending again tonight replaces it.';
+        first?`Thanks!${one} Add where you were or a few words below, then tap Update report.`:'Thanks, your report is updated.';
       loadReports()}
   }catch(err){$('status').textContent='Could not save your report. Try again in a moment.'}
-  try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
+  state.sending=false;try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
   setPick()}
 if(REPORTS_API&&PAGE==='outlook'){loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}}
 else if(REPORTS_API){

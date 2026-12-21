@@ -1,5 +1,6 @@
 // Glow forecast report service.
 //   GET  /reports?site=ID&night=YYYY-MM-DD -> the reports for that location and night (defaults: Brentwood Bay, the current night)
+//   GET  /counts                           -> visitor reports in the last seven nights, per location and in all
 //   POST /contact                          -> contact form message, read privately on /admin (src/contact.js)
 //   GET  /admin, /admin/history            -> private report history for the site owner (src/admin.js)
 //   POST /admin/remove                     -> mark a report false (hidden from the public pages) or restore it
@@ -19,7 +20,7 @@ const WHERE = ['dock', 'inlet', 'away'];
 const SITES = { 'brentwood-bay': 'America/Vancouver', 'tomales-bay': 'America/Los_Angeles', 'laguna-grande': 'America/Puerto_Rico', 'mosquito-bay': 'America/Puerto_Rico', 'la-parguera': 'America/Puerto_Rico', 'indian-river-lagoon': 'America/New_York', 'luminous-lagoon': 'America/Jamaica', 'laguna-manialtepec': 'America/Mexico_City', 'holbox': 'America/Cancun', 'bocas-del-toro': 'America/Panama', 'jervis-bay': 'Australia/Sydney', 'gippsland-lakes': 'Australia/Melbourne', 'la-paz': 'America/Mazatlan', 'derwent-estuary': 'Australia/Hobart', 'muscat': 'Asia/Muscat', 'uae-east-coast': 'Asia/Dubai', 'ferry-reach': 'Atlantic/Bermuda', 'salt-river-bay': 'America/St_Thomas', 'grand-cayman-bio-bay': 'America/Cayman', 'toyama-bay': 'Asia/Tokyo', 'matsu-islands': 'Asia/Taipei', 'udupi-mangaluru': 'Asia/Kolkata', 'puget-sound': 'America/Los_Angeles', 'hong-kong': 'Asia/Hong_Kong', 'pingtan': 'Asia/Shanghai', 'krabi': 'Asia/Bangkok', 'kuala-selangor': 'Asia/Kuala_Lumpur' };
 const DEFAULT_SITE = 'brentwood-bay';
 const siteOf = (v) => (typeof v === 'string' && Object.hasOwn(SITES, v) ? v : null);
-const RESEND_WAIT_MS = 120e3;      // one change every two minutes per visitor
+const RESEND_WAIT_MS = 5e3;        // a visitor can add details right after a one-tap report; each send still needs a fresh bot check
 const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
 const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
 const MAX_BODY = 2048;             // bytes
@@ -56,6 +57,7 @@ export default {
       if (url.pathname === '/admin' && req.method === 'GET') return adminPage(SITES);
       if (url.pathname === '/admin/remove' && req.method === 'POST') return await adminRemove(req, env, SITES);
       if (url.pathname === '/admin/history' && req.method === 'GET') return await adminHistory(req, url, env, SITES);
+      if (url.pathname === '/counts' && req.method === 'GET') return await counts(env, cors);
       if (url.pathname === '/obs' && req.method === 'GET') return json(await latest(env), 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
       if (url.pathname === '/') return json({ service: 'glow-reports', ok: true }, 200, cors);
       return json({ error: 'Not found' }, 404, cors);
@@ -123,7 +125,7 @@ async function submit(req, env, cors) {
   const ipHash = await sha256(`${env.HASH_SALT || env.TURNSTILE_SECRET || 'dev'}|${night}|${ip}`);
 
   const prev = await env.DB.prepare('SELECT at FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3').bind(site, night, client).first();
-  if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'Please wait a couple of minutes before changing your report.' }, 429, cors);
+  if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'One moment, then send again.' }, 429, cors);
   if (!prev) {
     const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1 AND ip_hash = ?2').bind(night, ipHash).first();
     if (fromIp && fromIp.n >= MAX_CLIENTS_PER_IP) return json({ error: 'Too many reports from this connection tonight.' }, 429, cors);
@@ -139,8 +141,9 @@ async function submit(req, env, cors) {
        text = excluded.text, verdict = excluded.verdict, reason = excluded.reason, ip_hash = excluded.ip_hash`
   ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash, site).run();
 
+  const cnt = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0').bind(site, night).first();
   return json({
-    ok: true, replaced: !!prev,
+    ok: true, replaced: !!prev, count: cnt ? cnt.n : null,
     report: { site, night, score, where, at: now, text: s && s.verdict === 'plausible' ? text : '', hasText: !!text, screen: s },
   }, 200, cors);
 }
@@ -152,4 +155,15 @@ async function sha256(s) {
 
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
+}
+
+// Reports in the last seven nights, for the list page ("12 visitor reports this week").
+async function counts(env, cors) {
+  const from = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const { results } = await env.DB.prepare(
+    "SELECT site, COUNT(*) AS n FROM reports WHERE night >= ?1 AND removed = 0 AND location != 'away' GROUP BY site"
+  ).bind(from).all();
+  const sites = Object.fromEntries(results.map((r) => [r.site, r.n]));
+  const week = results.reduce((a, r) => a + r.n, 0);
+  return json({ week, sites }, 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
 }
