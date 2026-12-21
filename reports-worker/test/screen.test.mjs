@@ -29,7 +29,16 @@ const cases = [
   ['Dickens would have loved it, sparks off the oars', 3, 'plausible'],
   ['Brilliant blue flashes when I splashed', 5, 'plausible'],
   ['aaaaaaaaaaa', 2, 'implausible'],
+  ['Moon was really bright, saw nothing', 4, 'implausible'],
+  ['A few faint sparks by the dock, moon was bright', 1, 'plausible'],
+  ['Moon was bright so hard to see, a few sparks off the paddle', 1, 'plausible'],
+  ['Amazing, glowing everywhere', 1, 'unclear'],
+  ['not very bright, some sparks', 1, 'plausible'],
+  ['bright dock lights, nothing seen', 4, 'implausible'],
 ];
+const n = screen('A few faint sparks, the full moon was out and it was cloudy', 1);
+assert.deepEqual(n.notes, ['bright moon', 'cloudy']);
+assert.equal(screen('sparks off the paddle', 2).notes, undefined);
 let fail = 0;
 for (const [t, s, want] of cases) {
   const got = screen(t, s);

@@ -31,9 +31,33 @@ const ON_TOPIC = /\b(spark\w*|glow\w*|flash\w*|twinkl\w*|shimmer\w*|sparkl\w*|li
 const NEGATIVE = /\b(nothing|none|no (glow|sparks?|light|flash\w*|bio\w*)|didn'?t see|did not see|couldn'?t see|could not see|not a (thing|spark)|zero|nada|dead|dark water)\b/i;
 const STRONG_POSITIVE = /\b(amazing|incredible|spectacular|insane|unreal|brilliant|bright\w*|lots|tons|everywhere|best|so much|loads|stunning)\b/i;
 
+// Light that isn't the glow: "the moon was bright", "bright dock lights". These are about viewing
+// conditions, so they are taken out before judging how strong the glow itself was.
+const OTHER_LIGHT = /\b((full|bright|big|half|nearly full)\s+moon\w*|moon\w*\s+((was|were|is|so|too|very|really|quite|pretty|super|kind of|way)\s+){0,3}(bright|full|out|up|strong)|(street|dock|marina|city|town|boat|house|car|head|flash|deck|parking)\s*lights?\s+((were|was|are|is|so|too|very|really|quite)\s+){0,3}(bright|on)|(bright|lots of|too many)\s+(street|dock|marina|city|town|boat|house|deck|parking)?\s*lights?|too (bright|light)\s+(out|outside|to see)|light pollution|headlamps?|flashlights?|torch(es)?)\b/gi;
+const NEGATED_POS = /\b(not|wasn'?t|weren'?t|isn'?t|nothing|never|hardly|barely)\s+((very|that|so|really|too|as|all that)\s+)?(amazing|incredible|spectacular|brilliant|bright\w*|stunning|lots|much)\b/gi;
+
+// Short notes on conditions people mention, shown beside the report.
+const NOTES = [
+  ['bright moon', /\b((full|bright|big|nearly full)\s+moon|moon\w*\s+((was|were|is|so|too|very|really|quite|pretty|super|way)\s+){0,3}(bright|full|out|up|strong)|moonlit|moonlight)\b/i],
+  ['lights nearby', /\b((street|dock|marina|city|town|boat|house|deck|parking)\s*lights?|light pollution|headlamps?|flashlights?)\b/i],
+  ['cloudy', /\b(cloud\w*|overcast)\b/i],
+  ['rain', /\b(rain\w*|drizzl\w*|shower\w*)\b/i],
+  ['wind or chop', /\b(wind\w*|choppy|chop|gusty|rough|whitecaps?)\b/i],
+  ['murky water', /\b(murky|muddy|cloudy water|silty|brown water)\b/i],
+];
+
 const letters = (s) => s.replace(/[^A-Za-z]/g, '');
+const withNotes = (r, t) => {
+  const notes = NOTES.filter(([, re]) => re.test(t)).map(([n]) => n);
+  return notes.length ? { ...r, notes } : r;
+};
 
 export function screen(text, score) {
+  const r = judge(text, score);
+  return r && r.verdict !== 'abusive' ? withNotes(r, String(text)) : r;
+}
+
+function judge(text, score) {
   const t = String(text || '').trim();
   if (!t) return null;
 
@@ -51,8 +75,12 @@ export function screen(text, score) {
   if (FANTASY.test(t) || CREATURE_GLOW.test(t)) return { verdict: 'implausible', reason: 'not how plankton glow looks' };
   if (/(.)\1{5,}/.test(t)) return { verdict: 'implausible', reason: 'repeated characters' };
 
-  const neg = NEGATIVE.test(t), pos = STRONG_POSITIVE.test(t);
+  // Judge the glow words with the moon, lamps and "not very bright" taken out.
+  const g = t.replace(OTHER_LIGHT, ' ').replace(NEGATED_POS, ' ');
+  const neg = NEGATIVE.test(g), pos = STRONG_POSITIVE.test(g);
   if (score >= 4 && neg && !pos) return { verdict: 'implausible', reason: 'says little or nothing seen but rated high' };
+  if (score === 1 && pos && !neg && !/\b(faint\w*|few|tiny|little|dim\w*|some|occasional\w*|only)\b/i.test(g))
+    return { verdict: 'unclear', reason: 'describes a strong glow but rated faint' };
 
   if (ON_TOPIC.test(t)) return { verdict: 'plausible', reason: 'describes the water' };
   return { verdict: 'unclear', reason: 'not clearly about the water' };
