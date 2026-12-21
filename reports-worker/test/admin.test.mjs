@@ -46,3 +46,15 @@ console.log('admin key tidy tests passed');
 { const env = { ADMIN_KEY: 'p%ss é' };
   assert.equal((await get('/admin/history', { Authorization: 'Bearer ' + encodeURIComponent('p%ss é') }, env)).status, 200); }
 console.log('admin key encoding tests passed');
+// Mark a report false and restore it.
+{ let upd = null;
+  const DB2 = { prepare(sql) { return { bind(...a) { return { run: async () => { upd = { sql, a }; return { meta: { changes: a[1] === '2026-12-01' ? 1 : 0 } }; } }; } }; } };
+  const post = (body, key) => worker.fetch(new Request('https://w.example/admin/remove', { method: 'POST', headers: key ? { Authorization: 'Bearer ' + key } : {}, body: JSON.stringify(body) }), { DB: DB2, ADMIN_KEY: KEY });
+  const good = { site: 'brentwood-bay', night: '2026-12-01', client: 'abcdefghijklmnop1234', removed: true };
+  assert.equal((await post(good)).status, 401);
+  assert.equal((await post(good, KEY)).status, 200); assert.match(upd.sql, /SET removed/); assert.deepEqual(upd.a, ['brentwood-bay', '2026-12-01', 'abcdefghijklmnop1234', 1]);
+  assert.equal((await post({ ...good, removed: false }, KEY)).status, 200); assert.equal(upd.a[3], 0);
+  assert.equal((await post({ ...good, night: '2026-12-02' }, KEY)).status, 404);
+  assert.equal((await post({ ...good, site: 'nowhere' }, KEY)).status, 400);
+  lastSql = ''; await get(`/reports?site=brentwood-bay&night=${back(1)}`); assert.match(lastSql, /removed = 0/);
+  console.log('admin remove tests passed'); }

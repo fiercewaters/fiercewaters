@@ -31,6 +31,19 @@ export async function adminMessages(req, url, env) {
   return json({ count: results.length, messages: results }, 200, H);
 }
 
+// Mark one report false (removed = 1) or restore it (removed = 0). It stays in the private history either way.
+export async function adminRemove(req, env, sites) {
+  const no = await refuse(req, env); if (no) return no;
+  let b; try { b = JSON.parse(await req.text()); } catch { return json({ error: 'Bad request.' }, 400, H); }
+  const { site, night, client } = b || {};
+  if (!Object.hasOwn(sites, site) || !/^\d{4}-\d{2}-\d{2}$/.test(night || '') || !/^[A-Za-z0-9-]{16,64}$/.test(client || ''))
+    return json({ error: 'Bad request.' }, 400, H);
+  const r = await env.DB.prepare('UPDATE reports SET removed = ?4 WHERE site = ?1 AND night = ?2 AND client = ?3')
+    .bind(site, night, client, b.removed ? 1 : 0).run();
+  if (!r.meta || !r.meta.changes) return json({ error: 'Report not found.' }, 404, H);
+  return json({ ok: true, removed: !!b.removed }, 200, H);
+}
+
 export async function adminHistory(req, url, env, sites) {
   const h = H;
   const no = await refuse(req, env); if (no) return no;
@@ -39,7 +52,7 @@ export async function adminHistory(req, url, env, sites) {
   const day = (v, d) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d);
   const from = day(url.searchParams.get('from'), '2000-01-01'), to = day(url.searchParams.get('to'), '2999-12-31');
   const { results } = await env.DB.prepare(
-    `SELECT site, night, score, location, at, text, verdict, reason FROM reports
+    `SELECT site, night, client, score, location, at, text, verdict, reason, removed FROM reports
      WHERE (?1 = '' OR site = ?1) AND night BETWEEN ?2 AND ?3 ORDER BY night DESC, at DESC LIMIT ${MAX_ROWS}`
   ).bind(sq, from, to).all();
   return json({ site: sq || 'all', from, to, count: results.length, truncated: results.length === MAX_ROWS, reports: results }, 200, h);
@@ -77,7 +90,7 @@ input,select,button{font:inherit;padding:7px 9px;border-radius:8px;border:1px so
 button{background:#2b6cb0;border-color:#2b6cb0;cursor:pointer}button.alt{background:#132034}
 #msg{color:#93a6bb;margin:8px 0}table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #1e2d42;vertical-align:top}th{color:#93a6bb;font-weight:600}
-td.n{text-align:right}.v-implausible,.v-abusive{color:#f0a0a4}.v-unclear{color:#ffc93c}
+td.n{text-align:right}tr.gone td{text-decoration:line-through;color:#6b7b8f}tr.gone td:last-child{text-decoration:none}button.sm{padding:3px 8px;font-size:13px;background:#132034;white-space:nowrap}.v-implausible,.v-abusive{color:#f0a0a4}.v-unclear{color:#ffc93c}
 </style></head><body><main>
 <h1>Report history</h1>
 <form id="f">
@@ -87,6 +100,7 @@ td.n{text-align:right}.v-implausible,.v-abusive{color:#f0a0a4}.v-unclear{color:#
   <button>Show</button><button type="button" class="alt" id="csv" disabled>Download CSV</button>
 </form>
 <p id="msg">Enter the key to see every report. It is kept only in this tab.</p>
+<p style="color:#93a6bb;font-size:13px;margin:-4px 0 10px">“Mark false” hides a report from the public pages and the forecast. It stays here, struck through, and can be restored.</p>
 <div id="out"></div>
 <h1 style="margin-top:28px">Messages</h1>
 <p id="mmsg">Sent with the contact form. They load with the button above.</p>
@@ -102,16 +116,22 @@ $('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessi
     rows=j.reports;$('csv').disabled=!rows.length;
     const by={};for(const x of rows)(by[x.site]||=[]).push(x.score);
     $('msg').textContent=j.count+' report'+(j.count===1?'':'s')+(j.truncated?' (first '+j.count+' only; narrow the dates)':'')+'. '+Object.entries(by).map(([s,a])=>s+': '+a.length).join(', ');
-    $('out').innerHTML=rows.length?'<table><tr><th>Night</th><th>Location</th><th>Sent</th><th class="n">Score</th><th>Where</th><th>Description</th><th>Check</th></tr>'+rows.map(x=>
-      '<tr><td>'+esc(x.night)+'</td><td>'+esc(x.site)+'</td><td>'+esc(new Date(x.at).toISOString().slice(0,16).replace('T',' '))+' UTC</td><td class="n">'+x.score+' <small>'+esc(LABELS[x.score])+'</small></td><td>'+esc(x.location)+'</td><td>'+esc(x.text)+'</td><td class="v-'+esc(x.verdict)+'">'+esc(x.verdict||'')+(x.reason?' <small>('+esc(x.reason)+')</small>':'')+'</td></tr>').join('')+'</table>':''}
+    $('out').innerHTML=rows.length?'<table><tr><th>Night</th><th>Location</th><th>Sent</th><th class="n">Score</th><th>Where</th><th>Description</th><th>Check</th><th></th></tr>'+rows.map((x,i)=>
+      '<tr'+(x.removed?' class="gone"':'')+'><td>'+esc(x.night)+'</td><td>'+esc(x.site)+'</td><td>'+esc(new Date(x.at).toISOString().slice(0,16).replace('T',' '))+' UTC</td><td class="n">'+x.score+' <small>'+esc(LABELS[x.score])+'</small></td><td>'+esc(x.location)+'</td><td>'+esc(x.text)+'</td><td class="v-'+esc(x.verdict)+'">'+esc(x.verdict||'')+(x.reason?' <small>('+esc(x.reason)+')</small>':'')+'</td><td><button class="sm" data-i="'+i+'">'+(x.removed?'Restore':'Mark false')+'</button></td></tr>').join('')+'</table>':''}
   catch(err){$('msg').textContent='Could not reach the service.'}};
 async function loadMsgs(k){try{const r=await fetch('/admin/messages',{headers:{Authorization:'Bearer '+encodeURIComponent(k)},cache:'no-store'}),j=await r.json();
   if(!r.ok){$('mmsg').textContent=j.error||('Error '+r.status);$('mout').innerHTML='';return}
   $('mmsg').textContent=j.count?j.count+' message'+(j.count===1?'':'s')+'.':'No messages yet.';
   $('mout').innerHTML=j.messages.map(m=>'<div style="border:1px solid #1e2d42;border-radius:10px;padding:10px 12px;margin:8px 0"><div style="color:#93a6bb;font-size:13px">'+esc(new Date(m.at).toISOString().slice(0,16).replace('T',' '))+' UTC'+(m.page?' · from '+esc(m.page):' · from the front page')+(m.name?' · '+esc(m.name):'')+(m.reply_to?' · <a style="color:#5ce1e6" href="mailto:'+encodeURIComponent(m.reply_to).replace(/%40/g,'@')+'">'+esc(m.reply_to)+'</a>':' · no reply address')+'</div><div style="white-space:pre-wrap;margin-top:4px">'+esc(m.message)+'</div></div>').join('')}
   catch(err){$('mmsg').textContent='Could not load messages.'}}
-$('csv').onclick=()=>{const cols=['site','night','at_utc','score','location','text','verdict','reason'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv=[cols.join(',')].concat(rows.map(x=>[x.site,x.night,new Date(x.at).toISOString(),x.score,x.location,x.text,x.verdict,x.reason].map(q).join(','))).join('\\n');
+$('out').onclick=async e=>{const btn=e.target.closest('button[data-i]');if(!btn)return;const x=rows[+btn.dataset.i],k=$('key').value.trim();
+  btn.disabled=true;try{const r=await fetch('/admin/remove',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(k),'Content-Type':'application/json'},
+    body:JSON.stringify({site:x.site,night:x.night,client:x.client,removed:!x.removed})}),j=await r.json();
+    if(!r.ok){btn.disabled=false;$('msg').textContent=j.error||('Error '+r.status);return}
+    x.removed=j.removed?1:0;btn.closest('tr').classList.toggle('gone',!!x.removed);btn.textContent=x.removed?'Restore':'Mark false';btn.disabled=false}
+  catch(err){btn.disabled=false}};
+$('csv').onclick=()=>{const cols=['site','night','at_utc','score','location','text','verdict','reason','marked_false'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[cols.join(',')].concat(rows.map(x=>[x.site,x.night,new Date(x.at).toISOString(),x.score,x.location,x.text,x.verdict,x.reason,x.removed?'yes':''].map(q).join(','))).join('\\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='glow-reports-'+($('site').value||'all')+'.csv';a.click()};
 </script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',

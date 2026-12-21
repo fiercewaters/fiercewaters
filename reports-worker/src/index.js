@@ -2,6 +2,7 @@
 //   GET  /reports?site=ID&night=YYYY-MM-DD -> the reports for that location and night (defaults: Brentwood Bay, the current night)
 //   POST /contact                          -> contact form message, read privately on /admin (src/contact.js)
 //   GET  /admin, /admin/history            -> private report history for the site owner (src/admin.js)
+//   POST /admin/remove                     -> mark a report false (hidden from the public pages) or restore it
 //   POST /reports                          -> add or replace this visitor's report for the current night at a location
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
@@ -9,7 +10,7 @@ import { screen } from './screen.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 import { refreshSsc } from './ssc.js';
-import { adminHistory, adminMessages, adminPage } from './admin.js';
+import { adminHistory, adminMessages, adminPage, adminRemove } from './admin.js';
 import { contact } from './contact.js';
 
 const ORIGINS = ['https://oceanglow.net', 'https://www.oceanglow.net', 'https://fiercewaters.com', 'https://www.fiercewaters.com'];
@@ -53,6 +54,7 @@ export default {
       }
       if (url.pathname === '/admin/messages' && req.method === 'GET') return await adminMessages(req, url, env);
       if (url.pathname === '/admin' && req.method === 'GET') return adminPage(SITES);
+      if (url.pathname === '/admin/remove' && req.method === 'POST') return await adminRemove(req, env, SITES);
       if (url.pathname === '/admin/history' && req.method === 'GET') return await adminHistory(req, url, env, SITES);
       if (url.pathname === '/obs' && req.method === 'GET') return json(await latest(env), 200, { ...cors, 'Cache-Control': 'public, max-age=300' });
       if (url.pathname === '/') return json({ service: 'glow-reports', ok: true }, 200, cors);
@@ -74,7 +76,7 @@ async function list(url, env, cors) {
   const gap = (Date.parse(cur) - Date.parse(night)) / 864e5;
   if (!(gap >= -1 && gap <= PUBLIC_DAYS)) return json({ site, night, reports: [], note: 'Only recent nights are public.' }, 200, { ...cors, 'Cache-Control': 'public, max-age=3600' });
   const { results } = await env.DB.prepare(
-    'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 ORDER BY at DESC LIMIT 500'
+    'SELECT score, location, at, text, verdict, reason FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0 ORDER BY at DESC LIMIT 500'
   ).bind(site, night).all();
   // Only descriptions that passed the check are sent back out.
   // Descriptions are checked again on every read, so a fix to the check also clears older reports.
