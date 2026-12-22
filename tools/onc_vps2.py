@@ -20,9 +20,12 @@ def series(a, b, period, rtype, prop):
         r = get("scalardata/location", locationCode="YPVPP", deviceCategoryCode="CTD", propertyCode=prop,
                 dateFrom=iso(d), dateTo=iso(e), resamplePeriod=period, resampleType=rtype, rowLimit=100000)
         if "_error" in r: print("ERR", prop, d, r); d = e; continue
+        if not out and d == a:
+            print("DEBUG keys", list(r.keys()), "| sensors", len(r.get("sensorData") or []), "| msg", str(r.get("messages") or r.get("message"))[:200])
+            for s0 in (r.get("sensorData") or [])[:1]: print("DEBUG data keys", list((s0.get("data") or {}).keys()), {k: str(v)[:80] for k, v in (s0.get("data") or {}).items()})
         for s in r.get("sensorData") or []:
             dd = s.get("data") or {}
-            mins = dd.get("minVals") or dd.get("values") or []
+            mins = dd.get("minVals") or dd.get("minValues") or dd.get("mins") or dd.get("values") or []
             for t, v in zip(dd.get("sampleTimes") or [], mins):
                 if v is not None: out[t] = v
         d = e
