@@ -1,0 +1,39 @@
+# One-off research pull: daily near-surface temperature from the Patricia Bay profiler (Ocean Networks Canada),
+# for the Brentwood Bay forecast's water-temperature normals. Results go to the run log. Research branch only.
+name: Patricia Bay profiler daily history
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/onc-vps-normals.yml", "tools/onc_vps_daily.py"]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/onc_vps_daily.py live
+        env:
+          ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        seg:
+          - "SBECTD19p6536 2021-05-28 2022-02-01"
+          - "SBECTD19p6536 2022-02-01 2022-12-25"
+          - "SBECTD19p6938 2023-10-27 2024-02-22"
+          - "SBECTD19p7792 2024-04-12 2024-12-01"
+          - "SBECTD19p7792 2024-12-01 2025-08-07"
+          - "SBECTD19p6936 2025-08-06 2026-03-01"
+          - "SBECTD19p6936 2026-03-01 2026-09-03"
+          - "SBECTD19p7792 2026-09-02 2026-12-23"
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/onc_vps_daily.py ${{ matrix.seg }}
+        env:
+          ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
