@@ -14,19 +14,19 @@ def get(path, **p):
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 U = dt.timezone.utc
 def uptime(label, devs, prop):
-    days = collections.defaultdict(set); hrs = collections.Counter()
+    days = collections.defaultdict(set); hrs = collections.Counter(); first = []
     for dev, a, b in devs:
         d = a
         while d < b:
             e = min(b, d + dt.timedelta(days=30))
-            r = get("scalardata/device", deviceCode=dev, propertyCode=prop, dateFrom=iso(d), dateTo=iso(e), resamplePeriod=3600, resampleType="avg", rowLimit=100000)
+            r = get("scalardata/device", deviceCode=dev, dateFrom=iso(d), dateTo=iso(e), resamplePeriod=3600, resampleType="avg", rowLimit=100000)
             if "_error" in r: print("ERR", label, dev, d.date(), r); d = e; continue
-            for s in r.get("sensorData") or []:
+            for s in [x for x in r.get("sensorData") or [] if x.get("propertyCode") == prop or (first.append(x.get("propertyCode")) and False)]:
                 dd = s.get("data") or {}
                 for t, v in zip(dd.get("sampleTimes") or [], dd.get("values") or []):
                     if v is not None: days[t[:7]].add(t[:10]); hrs[t[:7]] += 1
             d = e
-    print(f"\n=== {label}: days with data per month")
+    print(f"\n=== {label}: days with data per month | other properties seen:", sorted(set(map(str, first)))[:20])
     for m in sorted(days): print("UP", label, m, "days", len(days[m]), "hours", hrs[m])
 now = dt.datetime.now(U)
 D = lambda s: dt.datetime.fromisoformat(s).replace(tzinfo=U)
