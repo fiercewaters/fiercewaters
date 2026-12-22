@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [research/brentwood-quick]
-    paths: [".github/workflows/onc-vps.yml", "tools/onc_vps2.py"]
+    paths: [".github/workflows/onc-vps.yml", "tools/onc_vps3.py"]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,6 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/onc_vps2.py
+      - run: python3 tools/onc_vps3.py
         env:
           ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
