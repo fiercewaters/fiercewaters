@@ -1,0 +1,19 @@
+# One-off research check: Patricia Bay VPS (profiler) temperature and chlorophyll instruments at
+# Ocean Networks Canada. Results go to the run log. Research branch only.
+name: Patricia Bay profiler check
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/onc-vps.yml", "tools/onc_vps.py"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/onc_vps.py
+        env:
+          ONC_TOKEN: ${{ secrets.ONC_TOKEN }}
