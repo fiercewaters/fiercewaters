@@ -1,0 +1,54 @@
+# Saves the public Pingtan forecast once a day through the blue-tears season, so it can be scored
+# against dated sightings at the end. The log lives on the forecast-log branch (not part of the site).
+name: Log Pingtan forecast
+
+on:
+  schedule:
+    - cron: "30 9 * * *"   # 17:30 in Pingtan, after the weather bureau's afternoon post
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: forecast-log
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only Feb 1 to Jun 30 (manual runs always go)
+        id: when
+        run: |
+          md=$(date -u +%m%d)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "$md" -ge 0201 ] && [ "$md" -le 0630 ]; }; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "Outside the season, nothing to do."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.go == '1'
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.go == '1'
+        with:
+          ref: forecast-log
+          path: logbranch
+
+      - uses: actions/setup-node@v4
+        if: steps.when.outputs.go == '1'
+        with:
+          node-version: 22
+
+      - name: Read tonight's forecast
+        if: steps.when.outputs.go == '1'
+        working-directory: tools/forecast-log
+        run: |
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          node log.mjs "$GITHUB_WORKSPACE/logbranch/pingtan.csv" https://oceanglow.net/forecast/pingtan/
+
+      - name: Save it
+        if: steps.when.outputs.go == '1'
+        working-directory: logbranch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pingtan.csv
+          git commit -q -m "Pingtan forecast $(date -u +%F)"
+          for i in 1 2 3; do git push -q origin HEAD:forecast-log && break; sleep 10; git pull -q --rebase origin forecast-log; done
