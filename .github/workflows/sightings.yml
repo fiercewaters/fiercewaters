@@ -1,0 +1,17 @@
+# One-off research pull: public glow evidence for Brentwood Bay (iNaturalist observations, GetYourGuide tour reviews).
+# Results go to the run log. Research branch only.
+name: Brentwood sightings pull
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/brentwood-quick]
+    paths: [".github/workflows/sightings.yml", "tools/sightings.py"]
+permissions:
+  contents: read
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/sightings.py
