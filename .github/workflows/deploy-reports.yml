@@ -45,6 +45,10 @@ jobs:
       - name: Test the spam rules
         run: node test/screen.test.mjs && node test/ai.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs && node test/contact.test.mjs
 
+      - name: Test the profiler reader against Ocean Networks Canada
+        continue-on-error: true
+        run: node test/prof.test.mjs
+
       - name: Check setup
         run: |
           skip=0
