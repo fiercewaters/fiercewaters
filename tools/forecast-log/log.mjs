@@ -8,7 +8,7 @@ const chrome = process.env.CHROME || '/usr/bin/google-chrome';
 const b = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox'] });
 const net = { wx: null, marine: null, reports: null };
 async function open(path) {
-  const p = await b.newPage(); const errs = [];
+  const p = await b.newPage(); const errs = []; net.wx = net.marine = null;
   p.on('pageerror', (e) => errs.push(e.message));
   p.on('response', (r) => { const u = r.url();
     if (u.includes('marine-api.open-meteo.com')) net.marine = r.status();
@@ -18,8 +18,10 @@ async function open(path) {
     if (u.includes('marine-api.open-meteo.com')) net.marine = 'failed';
     else if (u.includes('api.open-meteo.com')) net.wx = 'failed'; });
   if (process.env.MOCK) await (await import(process.env.MOCK)).default(p);
-  await p.goto(base + path, { waitUntil: 'networkidle0', timeout: 90000 });
-  await new Promise((r) => setTimeout(r, 3000));
+  await p.goto(base + path, { waitUntil: 'load', timeout: 90000 });
+  // The bot check and analytics keep connections open, so wait for the weather answers instead of network quiet.
+  for (let i = 0; i < 60 && (net.wx == null || net.marine == null); i++) await new Promise((r) => setTimeout(r, 500));
+  await new Promise((r) => setTimeout(r, 4000));
   return { p, errs };
 }
 const { p: home, errs: e1 } = await open('');
