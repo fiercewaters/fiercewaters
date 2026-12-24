@@ -12,7 +12,7 @@ async function odds(id, tz) {
   if (!res.ok) throw new Error('page ' + res.status);
   let html = await res.text();
   if (!html.includes('const EMBED=window.parent!==window&&')) throw new Error('the page changed: EMBED line not found');
-  html = html.replace('const EMBED=window.parent!==window&&', 'const EMBED=');
+  html = html.replace('const EMBED=window.parent!==window&&', `window.whyTonight=()=>{const M=modelFor(state.day),n=M.n;return JSON.stringify({day:state.day,season:M.s.pct,dark:n.pct,moon:n.ill.frac,cloud:n.cloud,weather:M.c.mult,wind:M.c.Uv,from:n.best?fmtT(n.best.a):null,to:n.best?fmtT(n.best.b):null})};const EMBED=`);
   let got = null, dom;
   const done = new Promise((ok) => {
     dom = new JSDOM(html, { url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: new VirtualConsole(),
@@ -27,7 +27,7 @@ async function odds(id, tz) {
   try {
     if (!got) throw new Error('no odds from the page');
     if (got.wx !== 'ok') throw new Error('no fresh weather (' + got.wx + ')');
-    const x = dom.window.eval(`(()=>{const M=modelFor(state.day),n=M.n;return JSON.stringify({day:state.day,season:M.s.pct,dark:n.pct,moon:n.ill.frac,cloud:n.cloud,weather:M.c.mult,wind:M.c.Uv,from:n.best?fmtT(n.best.a):null,to:n.best?fmtT(n.best.b):null})})()`);
+    const x = dom.window.whyTonight();
     return { id, p: Math.round(got.p * 100), ...JSON.parse(x) };
   } finally { dom.window.close(); }
 }
