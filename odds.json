@@ -1,119 +1,371 @@
 {
- "generated": "2026-12-24T18:20:22.475Z",
- "request": "start",
- "odds": [],
- "failed": [
+ "generated": "2026-12-24T18:21:47.232Z",
+ "request": "2026-12-24T18:21:15.221Z",
+ "odds": [
   {
    "id": "auckland",
-   "error": "state is not defined"
-  },
-  {
-   "id": "bocas-del-toro",
-   "error": "state is not defined"
-  },
-  {
-   "id": "derwent-estuary",
-   "error": "state is not defined"
-  },
-  {
-   "id": "ferry-reach",
-   "error": "state is not defined"
-  },
-  {
-   "id": "brentwood-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "gippsland-lakes",
-   "error": "state is not defined"
-  },
-  {
-   "id": "grand-cayman-bio-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "holbox",
-   "error": "state is not defined"
-  },
-  {
-   "id": "hong-kong",
-   "error": "state is not defined"
-  },
-  {
-   "id": "indian-river-lagoon",
-   "error": "state is not defined"
-  },
-  {
-   "id": "jervis-bay",
-   "error": "state is not defined"
+   "p": 86,
+   "day": "2026-12-25",
+   "season": 0.7719041095890411,
+   "dark": 0.8563750519206856,
+   "moon": 0.9755758546435775,
+   "cloud": 0.9873076923076921,
+   "weather": 1.2677638095238095,
+   "wind": 2.2150000000000003,
+   "from": "10:20 PM",
+   "to": "2:00 AM"
   },
   {
    "id": "krabi",
-   "error": "state is not defined"
+   "p": 78,
+   "day": "2026-12-25",
+   "season": 0.7134931506849315,
+   "dark": 0.7378557296578976,
+   "moon": 0.970372487712641,
+   "cloud": 0.7007142857142858,
+   "weather": 1.4,
+   "wind": 1.4175,
+   "from": "1:00 AM",
+   "to": "2:00 AM"
   },
   {
-   "id": "kuala-selangor",
-   "error": "state is not defined"
-  },
-  {
-   "id": "la-parguera",
-   "error": "state is not defined"
-  },
-  {
-   "id": "la-paz",
-   "error": "state is not defined"
-  },
-  {
-   "id": "laguna-grande",
-   "error": "state is not defined"
-  },
-  {
-   "id": "laguna-manialtepec",
-   "error": "state is not defined"
-  },
-  {
-   "id": "luminous-lagoon",
-   "error": "state is not defined"
-  },
-  {
-   "id": "matsu-islands",
-   "error": "state is not defined"
-  },
-  {
-   "id": "mosquito-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "muscat",
-   "error": "state is not defined"
-  },
-  {
-   "id": "pingtan",
-   "error": "state is not defined"
-  },
-  {
-   "id": "puget-sound",
-   "error": "state is not defined"
-  },
-  {
-   "id": "salt-river-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "tomales-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "toyama-bay",
-   "error": "state is not defined"
-  },
-  {
-   "id": "uae-east-coast",
-   "error": "state is not defined"
+   "id": "derwent-estuary",
+   "p": 75,
+   "day": "2026-12-25",
+   "season": 0.7,
+   "dark": 0.8080837079001179,
+   "moon": 0.9717210539281083,
+   "cloud": 0.8673913043478257,
+   "weather": 1.2775431275720164,
+   "wind": 1.2575,
+   "from": "11:00 PM",
+   "to": "2:00 AM"
   },
   {
    "id": "udupi-mangaluru",
-   "error": "state is not defined"
+   "p": 66,
+   "day": "2026-12-24",
+   "season": 0.7026027397260275,
+   "dark": 0.6848890498840069,
+   "moon": 0.995384562099126,
+   "cloud": 0.7704761904761903,
+   "weather": 1.2916282828282828,
+   "wind": 0.705,
+   "from": "7:30 PM",
+   "to": "10:20 PM"
+  },
+  {
+   "id": "laguna-grande",
+   "p": 56,
+   "day": "2026-12-24",
+   "season": 0.7657808219178083,
+   "dark": 0.5392641100583728,
+   "moon": 0.9880862007249637,
+   "cloud": 0.48068181818181815,
+   "weather": 1.1988368434343435,
+   "wind": 3.2624999999999997,
+   "from": "9:00 PM",
+   "to": "10:50 PM"
+  },
+  {
+   "id": "kuala-selangor",
+   "p": 52,
+   "day": "2026-12-25",
+   "season": 0.5865068493150686,
+   "dark": 0.7486078436463808,
+   "moon": 0.970372487712641,
+   "cloud": 0.7805555555555554,
+   "weather": 1.125,
+   "wind": 0.7125,
+   "from": "10:00 PM",
+   "to": "11:50 PM"
+  },
+  {
+   "id": "gippsland-lakes",
+   "p": 48,
+   "day": "2026-12-25",
+   "season": 0.6746027397260275,
+   "dark": 0.8651183891370877,
+   "moon": 0.9725149623023102,
+   "cloud": 0.9880769230769231,
+   "weather": 0.8114766666666666,
+   "wind": 5.7125,
+   "from": "10:20 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "salt-river-bay",
+   "p": 42,
+   "day": "2026-12-24",
+   "season": 0.7105205479452055,
+   "dark": 0.36220000343527753,
+   "moon": 0.9880862007249637,
+   "cloud": 0.18454545454545454,
+   "weather": 1.2830530050505051,
+   "wind": 4.67,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "bocas-del-toro",
+   "p": 41,
+   "day": "2026-12-24",
+   "season": 0.5647397260273973,
+   "dark": 0.4655960200944855,
+   "moon": 0.9866901675851331,
+   "cloud": 0.30976190476190485,
+   "weather": 1.3234194444444443,
+   "wind": 2.2275,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "jervis-bay",
+   "p": 39,
+   "day": "2026-12-25",
+   "season": 0.7346027397260274,
+   "dark": 0.8660815312069453,
+   "moon": 0.9732974189958541,
+   "cloud": 0.9972413793103448,
+   "weather": 0.6,
+   "wind": 11.435,
+   "from": "9:50 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "grand-cayman-bio-bay",
+   "p": 38,
+   "day": "2026-12-24",
+   "season": 0.6876301369863014,
+   "dark": 0.35559769677423403,
+   "moon": 0.9870470854044486,
+   "cloud": 0.15840909090909083,
+   "weather": 1.2234238888888889,
+   "wind": 5.0275,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "uae-east-coast",
+   "p": 35,
+   "day": "2026-12-24",
+   "season": 0.681041095890411,
+   "dark": 0.25014402036605116,
+   "moon": 0.9948878664874411,
+   "cloud": 0.05695652173913044,
+   "weather": 1.4,
+   "wind": 1.0425,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "indian-river-lagoon",
+   "p": 33,
+   "day": "2026-12-24",
+   "season": 0.37289041095890413,
+   "dark": 0.8414639102384976,
+   "moon": 0.9873987329425392,
+   "cloud": 1,
+   "weather": 1.0144027777777778,
+   "wind": 8.7625,
+   "from": "6:50 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "luminous-lagoon",
+   "p": 32,
+   "day": "2026-12-24",
+   "season": 0.6676301369863014,
+   "dark": 0.2592241433335829,
+   "moon": 0.9872235682185926,
+   "cloud": 0.011555555555555557,
+   "weather": 1.3056152263374485,
+   "wind": 2.3575,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "muscat",
+   "p": 32,
+   "day": "2026-12-24",
+   "season": 0.7247397260273972,
+   "dark": 0.22869088462439638,
+   "moon": 0.9949898843045415,
+   "cloud": 0.014893617021276596,
+   "weather": 1.2688421052631575,
+   "wind": 1.675,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "holbox",
+   "p": 30,
+   "day": "2026-12-24",
+   "season": 0.37526027397260275,
+   "dark": 0.7911208901748116,
+   "moon": 0.9866901675851331,
+   "cloud": 0.9214285714285718,
+   "weather": 0.9689026936026937,
+   "wind": 9.327499999999999,
+   "from": "7:30 PM",
+   "to": "10:50 PM"
+  },
+  {
+   "id": "la-parguera",
+   "p": 27,
+   "day": "2026-12-24",
+   "season": 0.5644520547945207,
+   "dark": 0.300983092741535,
+   "moon": 0.9879163134491489,
+   "cloud": 0.07372093023255814,
+   "weather": 1.182692178932179,
+   "wind": 1.1675,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "laguna-manialtepec",
+   "p": 27,
+   "day": "2026-12-24",
+   "season": 0.5428904109589041,
+   "dark": 0.3017367362729798,
+   "moon": 0.9857748433920668,
+   "cloud": 0.08930232558139531,
+   "weather": 1.2065159420289855,
+   "wind": 0.745,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "hong-kong",
+   "p": 23,
+   "day": "2026-12-25",
+   "season": 0.24047945205479432,
+   "dark": 0.8371877642564851,
+   "moon": 0.9727770547359191,
+   "cloud": 0.9408888888888887,
+   "weather": 1.1205,
+   "wind": 8.275,
+   "from": "6:50 PM",
+   "to": "10:50 PM"
+  },
+  {
+   "id": "tomales-bay",
+   "p": 22,
+   "day": "2026-12-24",
+   "season": 0.24208219178082205,
+   "dark": 0.8421651123020213,
+   "moon": 0.9846331054508486,
+   "cloud": 1,
+   "weather": 1.0480906666666667,
+   "wind": 7.1725,
+   "from": "6:30 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "la-paz",
+   "p": 14,
+   "day": "2026-12-24",
+   "season": 0.40260273972602756,
+   "dark": 0.26035001637430527,
+   "moon": 0.9850189324277382,
+   "cloud": 0,
+   "weather": 0.9231,
+   "wind": 8.9225,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "mosquito-bay",
+   "p": 7,
+   "day": "2026-12-24",
+   "season": 0.1,
+   "dark": 0.44745297842884196,
+   "moon": 0.9880862007249637,
+   "cloud": 0.32500000000000023,
+   "weather": 1.3054431313131314,
+   "wind": 5.237500000000001,
+   "from": null,
+   "to": null
+  },
+  {
+   "id": "puget-sound",
+   "p": 7,
+   "day": "2026-12-24",
+   "season": 0.07526027397260275,
+   "dark": 0.8322139548677134,
+   "moon": 0.9850189324277382,
+   "cloud": 0.9741176470588235,
+   "weather": 1.1066,
+   "wind": 2.5575,
+   "from": "8:00 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "brentwood-bay",
+   "p": 6,
+   "day": "2026-12-24",
+   "season": 0.07870634880623323,
+   "dark": 0.7757665853478002,
+   "moon": 0.9850189324277382,
+   "cloud": 0.8395555555555554,
+   "weather": 0.9491790022403312,
+   "wind": 2.7224999999999997,
+   "from": "8:00 PM",
+   "to": "1:50 AM"
+  },
+  {
+   "id": "matsu-islands",
+   "p": 4,
+   "day": "2026-12-25",
+   "season": 0.06,
+   "dark": 0.8527143068872044,
+   "moon": 0.9735556891514605,
+   "cloud": 1,
+   "weather": 0.8425014354066984,
+   "wind": 13.094999999999999,
+   "from": "6:20 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "pingtan",
+   "p": 4,
+   "day": "2026-12-25",
+   "season": 0.04269863013698629,
+   "dark": 0.8553560676175577,
+   "moon": 0.9732974189958541,
+   "cloud": 1,
+   "weather": 1.041329027975344,
+   "wind": 10.5,
+   "from": "6:30 PM",
+   "to": "2:00 AM"
+  },
+  {
+   "id": "ferry-reach",
+   "p": 3,
+   "day": "2026-12-24",
+   "season": 0.05644520547945206,
+   "dark": 0.8694731607778969,
+   "moon": 0.9885879369495283,
+   "cloud": 0.91,
+   "weather": 0.6,
+   "wind": 12.1175,
+   "from": "6:10 PM",
+   "to": "6:40 PM"
+  },
+  {
+   "id": "toyama-bay",
+   "p": 1,
+   "day": "2026-12-25",
+   "season": 0.01,
+   "dark": 0.5600485767643643,
+   "moon": 0.9755758546435775,
+   "cloud": 0.6089473684210525,
+   "weather": 1.2016222222222221,
+   "wind": 7.736666666666667,
+   "from": null,
+   "to": null
   }
- ]
+ ],
+ "failed": []
 }
