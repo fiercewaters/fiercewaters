@@ -43,7 +43,7 @@ h1,h2,h3,.num{font-family:Outfit,system-ui,sans-serif}
 .brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font:700 21px/1 Outfit,system-ui,sans-serif;letter-spacing:.01em}.brand:hover,.brand:focus-visible{color:var(--glow)}.logo{width:36px;height:36px;flex:none;overflow:visible;filter:drop-shadow(0 0 3px rgba(92,225,230,.85)) drop-shadow(0 0 9px rgba(92,225,230,.45))}
 .brand{margin:-14px 0 14px}
 .wrap{max-width:1140px;margin:0 auto;padding:0 max(4vw,16px)}
-header{background:linear-gradient(180deg,#081019,#0d1a29 70%,var(--bg));padding:28px 0 0}
+header{background:linear-gradient(180deg,rgba(8,16,25,.75),rgba(13,26,41,.55) 70%,rgba(11,19,29,0));padding:28px 0 0}
 .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance;font-weight:800}
 .sub{color:var(--mut);margin:6px 0 0}
@@ -59,7 +59,7 @@ input[type=date]{font:16px Figtree,sans-serif;background:var(--card);color:var(-
 .facts{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mut);font-size:15px;margin-top:10px}
 .facts b{color:var(--ink);font-weight:600;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:18px 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;display:flex;flex-direction:column}
+.card{background:rgba(20,34,52,.66);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;display:flex;flex-direction:column}
 .card h3{margin:0;font-size:17px;font-weight:700}
 .card p{margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45}
 .card .g{max-width:260px;margin:0 auto}
@@ -71,7 +71,7 @@ input[type=date]{font:16px Figtree,sans-serif;background:var(--card);color:var(-
 .soon{display:inline-block;margin:4px auto 0;font:600 13px Figtree;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
 .needle{transition:transform 1.2s cubic-bezier(.2,.9,.25,1.1);transform-origin:100px 100px}
 @media (prefers-reduced-motion:reduce){.needle{transition:none}}
-.breakdown{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px 18px 10px;margin-top:6px}
+.breakdown{background:rgba(20,34,52,.66);border:1px solid var(--line);border-radius:16px;padding:16px 18px 10px;margin-top:6px}
 .breakdown h3{margin:0;font-size:18px}
 .part{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 150px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .part:first-child{border-top:0}
@@ -84,7 +84,7 @@ input[type=date]{font:16px Figtree,sans-serif;background:var(--card);color:var(-
 .tag.live{color:var(--glow);border-color:rgba(92,225,230,.45)}
 section.band{padding:30px 0}
 h2{font-size:clamp(24px,3.4vw,32px);line-height:1.1;margin:0 0 6px}
-.pad{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:16px}
+.pad{background:rgba(20,34,52,.66);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:16px}
 .scores{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .scores button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:72px;padding:8px 4px;cursor:pointer;display:grid;place-items:center;gap:2px}
 .scores button .num{font-size:26px;font-weight:800;line-height:1}
@@ -123,7 +123,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 .navline{margin:8px 0 0;font-size:15px}.mnav{border:0;padding:0;margin:0}.mnav>summary{display:none}@media(max-width:600px){#sub{display:none}.mnav{margin-top:8px}.mnav>summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font:600 14px Figtree,system-ui,sans-serif;color:var(--glow);list-style:none;cursor:pointer}.mnav>summary::-webkit-details-marker{display:none}.mnav>summary::before{content:"\2630"}.mnav[open]>summary::before{content:"\2715"}.mnav .navline{display:flex;flex-direction:column;gap:10px;padding:10px 2px 4px}.mnav .navline>.sep{display:none}.mnav .tours>summary .sep{display:none}header{padding-top:16px}.brand{margin:-6px 0 6px}h1{font-size:30px}#previewNote{display:none}.top{gap:8px 16px;align-items:center}}.better{margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);font-size:15px;color:var(--mut);text-align:left}.better b{color:var(--ink)}.better a{color:var(--glow)}.better p{margin:4px 0}.phototip{margin:4px 0 0;font-size:14px;color:var(--mut)}.tours{display:inline;border:0;padding:0;margin:0;background:none}.tours summary{cursor:pointer;list-style:none;display:inline;font:inherit;min-height:0}.tours summary:focus-visible .nav{outline:2px solid var(--glow);outline-offset:2px}.tours summary::-webkit-details-marker{display:none}.tours summary::after{content:"\25BE";color:var(--glow);display:inline-block;margin-left:4px}.tours[open] summary::after{content:"\25B4"}.tourlist{margin:8px 0 2px;padding:10px 14px;border:1px solid rgba(92,225,230,.25);border-radius:10px;background:rgba(255,255,255,.03);font-size:15px}.tourlist ul{margin:0;padding:0;list-style:none}.tourlist li{margin:4px 0}.tourlist .tn{color:var(--mut)}.tourlist .fine{margin:8px 0 0;font-size:13px;color:var(--mut)}.navline .sep{color:var(--mut)}.nav{color:var(--glow);text-decoration:underline;text-underline-offset:3px}.nav:hover{color:var(--ink)}
 #outlook .sub{max-width:72ch}
 .peak{font-size:16px;margin:12px 0 0;max-width:72ch}.peak b{font-weight:600}
-.chart{position:relative;margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:8px 6px 4px}
+.chart{position:relative;margin-top:14px;background:rgba(20,34,52,.66);border:1px solid var(--line);border-radius:16px;padding:8px 6px 4px}
 .chart svg{display:block;width:100%;touch-action:pan-y}.chart svg:focus-visible{outline:2px solid var(--glow);outline-offset:2px;border-radius:10px}
 .ax{fill:var(--mut);font:12px Figtree,system-ui,sans-serif}.axv{fill:var(--ink);font:600 13px Figtree,system-ui,sans-serif}.pk{fill:var(--ink);font:600 13px Figtree,system-ui,sans-serif}
 .tip{position:absolute;top:0;left:0;pointer-events:none;background:#0b131d;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.45;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:250px;opacity:0;transition:opacity .12s}
@@ -149,9 +149,8 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
   <svg class="water" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0d1a29"/><stop offset="1" stop-color="#0b131d"/></linearGradient>
     <radialGradient id="sp"><stop offset="0" stop-color="#5ce1e6" stop-opacity=".95"/><stop offset="1" stop-color="#5ce1e6" stop-opacity="0"/></radialGradient></defs>
-    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14 V46 H0Z" fill="url(#wg)"/>
+    <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14 V46 H0Z" fill="none"/>
     <path d="M0 14 Q150 4 300 14 T600 14 T900 14 T1200 14" fill="none" stroke="#5ce1e6" stroke-opacity=".35" stroke-width="1.5"/>
-    <g id="sparks"></g>
   </svg>
 </header>
 
@@ -535,7 +534,6 @@ $('day').value=today;
 {const qd=new URLSearchParams(location.search).get('date');if(qd&&/^\d{4}-\d{2}-\d{2}$/.test(qd)&&isFinite(Date.parse(qd))){state.day=qd;$('day').value=qd}}
 $('scores').innerHTML=LABELS.map((l,i)=>`<button type="button" data-s="${i}" aria-pressed="false"><span class="num">${i}</span><small>${l}</small></button>`).join('');
 $('where').innerHTML=WHERE.map(([k,l])=>`<button type="button" data-w="${k}" aria-pressed="${k==='dock'}">${l}</button>`).join('');
-$('sparks').innerHTML=Array.from({length:38},(_,i)=>{const x=(i*97.3)%1200,y=20+((i*37)%22),r=1+(i%4)*.9;return`<circle cx="${x.toFixed(0)}" cy="${y}" r="${r*3}" fill="url(#sp)" opacity="${(.35+(i%5)*.13).toFixed(2)}"/>`}).join('');
 
 // Tide times for planning only (they don't change the odds): NOAA predictions, fetched live for the chosen day and the next.
 const TIDES={};
@@ -832,6 +830,203 @@ else if(REPORTS_API){
   }catch(err){$('status').textContent=typeof claude==='undefined'?'Visitor reports are switched off in this preview.':'Reports are unavailable in this view.'}
 })();
 }
+</script>
+<script>
+/* Drifting glow sparks behind the page. Tap or click anywhere to stir them up.
+   Thins itself out, then stops, on a device that can't keep up.
+   Self-contained: adds one fixed <canvas> behind the content, needs no other markup.
+   The page's own <body> background shows through; anything that should let sparks
+   glimmer through needs a see-through background. */
+(() => {
+  // Forecast pages loaded hidden inside another page (?embed) don't need sparks.
+  if (window.parent !== window && new URLSearchParams(location.search).has('embed')) return;
+
+  // ---- Settings to play with ------------------------------------------------
+  const S = {
+    calm: 6500,        // one resting spark per this many square pixels (smaller = more sparks)
+    calmMax: 200,      // most resting sparks on a big screen
+    drift: 11,         // resting drift speed, pixels per second
+    stirCount: 230,    // sparks per second at the height of a stir
+    stirFade: 1.9,     // how quickly a stir settles, seconds
+    stirReach: 210,    // how far from the tap existing sparks are pulled in, pixels
+    stirMax: 480,      // most extra sparks at once, over all stirs
+    scroll: 0.35,      // how much the water moves with the page when scrolling (0 to 1)
+  };
+  // ---------------------------------------------------------------------------
+  const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(TAU * Math.random());
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const cv = document.createElement('canvas');
+  cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:-1;pointer-events:none';
+  document.body.prepend(cv);
+  const cx = cv.getContext('2d');
+  if (!cx) return;
+
+  // Each spark is a soft halo with a bright core, drawn once per colour and reused.
+  const sprite = (halo, core) => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, `rgba(${core},1)`); r.addColorStop(.1, `rgba(${core},.95)`);
+    r.addColorStop(.2, `rgba(${halo},.5)`); r.addColorStop(.5, `rgba(${halo},.12)`);
+    r.addColorStop(1, `rgba(${halo},0)`);
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+  };
+  const LOOKS = [sprite('92,225,230', '214,252,255'), sprite('60,190,235', '190,238,255'), sprite('70,235,205', '215,255,243')];
+
+  let W = 0, H = 0, calm = [], extra = [], stirs = [], last = 0, t = 0;
+  let level = 1;       // 1 = everything, lower = fewer sparks, 0 = stopped
+
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight, d = level < 1 ? 1 : Math.min(devicePixelRatio || 1, 2);
+    if (!w || !h) return;
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    cx.setTransform(d, 0, 0, d, 0, 0);
+    W = w; H = h;
+    const n = Math.min(S.calmMax, Math.round(W * H / S.calm)) * level | 0;
+    while (calm.length < n) calm.push(rest({}, true));
+    calm.length = n;
+  }
+
+  // A resting spark: somewhere at random, slow to appear and slow to go.
+  function rest(p, midway) {
+    p.x = rnd(0, W); p.y = rnd(0, H); p.vx = p.vy = 0;
+    p.size = rnd(5, 13); p.peak = rnd(.3, .9); p.life = rnd(3.5, 9);
+    p.age = midway ? rnd(0, p.life) : 0;
+    p.ph = rnd(0, TAU); p.look = LOOKS[Math.random() * 3 | 0];
+    return p;
+  }
+
+  // A stirred spark: close to the tap, quick and bright, swirling round it.
+  function flash(s) {
+    const spread = 24 + 52 * Math.min(1, s.age / 1.6), dx = gauss() * spread, dy = gauss() * spread;
+    const r = Math.hypot(dx, dy) || 1, sp = rnd(14, 60) * (.35 + .65 * s.e);
+    return { x: s.x + dx, y: s.y + dy,
+      vx: (-dy / r * s.spin + dx / r * .45) * sp, vy: (dx / r * s.spin + dy / r * .45) * sp,
+      size: rnd(5, 17), peak: rnd(.55, 1), life: rnd(.5, 1.9), age: 0,
+      ph: rnd(0, TAU), look: LOOKS[Math.random() * 3 | 0] };
+  }
+
+  function stir(x, y) {
+    if (!level) return;
+    const s = { x, y, e: 1, age: 0, due: 0, spin: Math.random() < .5 ? -1 : 1 };
+    stirs.push(s); if (stirs.length > 6) stirs.shift();
+    for (let i = 0; i < 34 * level && extra.length < S.stirMax; i++) extra.push(flash(s));
+  }
+
+  function move(p, dt, k) {
+    p.age += dt;
+    if (still.matches) return;
+    // A slow current that varies across the screen and over time.
+    const a = Math.sin(p.x * .0061 + t * .13 + p.ph * .25) + Math.cos(p.y * .0074 - t * .1), ang = a * 1.9 + p.ph * .3;
+    const drag = Math.exp(-1.5 * dt);
+    p.vx *= drag; p.vy *= drag;
+    p.x += (p.vx + Math.cos(ang) * S.drift * k) * dt;
+    p.y += (p.vy + (Math.sin(ang) * .8 - .25) * S.drift * k) * dt;
+  }
+
+  function draw(p) {
+    const f = p.age / p.life; if (f >= 1) return;
+    const twinkle = .86 + .14 * Math.sin(t * 2.6 + p.ph * 3);
+    cx.globalAlpha = Math.pow(Math.sin(Math.PI * Math.pow(f, .8)), 1.4) * p.peak * twinkle;
+    cx.drawImage(p.look, p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
+  }
+
+  function step(dt) {
+    t += dt;
+    for (const s of stirs) {
+      s.age += dt; s.e = Math.exp(-s.age / S.stirFade);
+      s.due += S.stirCount * level * s.e * dt * (still.matches ? .4 : 1);
+      while (s.due >= 1) { s.due--; if (extra.length < S.stirMax) extra.push(flash(s)); }
+    }
+    stirs = stirs.filter(s => s.e > .02);
+
+    for (const p of calm) {
+      // Resting sparks near a stir are drawn in and carried round it.
+      if (!still.matches) for (const s of stirs) {
+        const dx = s.x - p.x, dy = s.y - p.y, r = Math.hypot(dx, dy) || 1;
+        if (r < S.stirReach) {
+          const f = (1 - r / S.stirReach) * s.e * 260 * dt, pull = r > 34 ? 1 : -.4;
+          p.vx += (dx / r * pull + dy / r * s.spin) * f; p.vy += (dy / r * pull - dx / r * s.spin) * f;
+        }
+      }
+      move(p, dt, 1);
+      if (p.age >= p.life) rest(p);
+      if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+      if (p.y < -20) p.y = H + 20; else if (p.y > H + 20) p.y = -20;
+    }
+    for (const p of extra) move(p, dt, .8);
+    extra = extra.filter(p => p.age < p.life);
+  }
+
+  function paint() {
+    cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+    cx.clearRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'lighter';
+    // The water itself glows faintly where it was stirred.
+    for (const s of stirs) {
+      const r = 60 + 80 * Math.min(1, s.age / 1.5);
+      cx.globalAlpha = .3 * s.e * Math.min(1, s.age / .15);
+      const g = cx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
+      g.addColorStop(0, 'rgba(92,225,230,.55)'); g.addColorStop(.45, 'rgba(60,190,235,.18)'); g.addColorStop(1, 'rgba(60,190,235,0)');
+      cx.fillStyle = g; cx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
+    }
+    calm.forEach(draw); extra.forEach(draw);
+  }
+
+  function frame(now) {
+    if (!watch(now)) return;
+    requestAnimationFrame(frame);
+    // With nothing stirred, about 30 frames a second is plenty and saves battery.
+    if (!stirs.length && !extra.length && now - last < 30) return;
+    const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+    if (W) { const a = performance.now(); step(dt); paint(); busy += performance.now() - a; drawn++; }
+  }
+
+  // Safeguard: over each 1.5 seconds, if the page runs under about 24 frames a second or
+  // the sparks take over 10 ms a frame, thin them out, and in the end stop. A phone in
+  // low power mode runs at 30 frames a second, so that alone does not count as struggling.
+  let seen = 0, from = 0, frames = 0, busy = 0, drawn = 0, warm = false;
+  function watch(now) {
+    if (now - seen > 400 || document.hidden) { from = now; frames = busy = drawn = 0; }  // was in the background, or one long hitch
+    else frames++;
+    seen = now;
+    if (now - from < 1500) return true;
+    const slow = (now - from) / frames > 42 || busy / (drawn || 1) > 10;
+    from = now; frames = busy = drawn = 0;
+    if (!warm) { warm = true; return true; }   // ignore the page's own start-up work
+    if (!slow) return true;
+    level = level === 1 ? .5 : level === .5 ? .25 : 0;
+    cv.dataset.level = level;
+    if (!level) { cv.remove(); calm = []; extra = []; stirs = []; return false; }
+    extra.length = Math.min(extra.length, 120); resize();
+    return true;
+  }
+
+  // A tap counts, a scroll or a long press does not. Links and buttons still work as normal.
+  let down = null;
+  addEventListener('pointerdown', e => { down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, at: e.timeStamp } : null; }, { passive: true, capture: true });
+  addEventListener('pointerup', e => {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12 && e.timeStamp - down.at < 700) stir(e.clientX, e.clientY);
+    down = null;
+  }, { passive: true, capture: true });
+  addEventListener('pointercancel', () => { down = null; }, { passive: true, capture: true });
+
+  let sy = scrollY;
+  addEventListener('scroll', () => {
+    const d = (sy - scrollY) * S.scroll; sy = scrollY;
+    if (still.matches || !H || !level) return;
+    const span = H + 40;
+    for (const p of calm) p.y = ((p.y + d + 20) % span + span) % span - 20;
+    for (const p of extra) p.y += d;
+    for (const s of stirs) s.y += d;
+  }, { passive: true });
+
+  new ResizeObserver(resize).observe(cv);
+  resize();
+  requestAnimationFrame(n => { last = n; frame(n); });
+})();
 </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c3ccfb037ad74b6b88115ebea0f3f883"}'></script>
 </body>
