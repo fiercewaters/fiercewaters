@@ -1,1 +1,119 @@
-{"request":"","odds":[],"failed":[]}
+{
+ "generated": "2026-12-24T18:20:22.475Z",
+ "request": "start",
+ "odds": [],
+ "failed": [
+  {
+   "id": "auckland",
+   "error": "state is not defined"
+  },
+  {
+   "id": "bocas-del-toro",
+   "error": "state is not defined"
+  },
+  {
+   "id": "derwent-estuary",
+   "error": "state is not defined"
+  },
+  {
+   "id": "ferry-reach",
+   "error": "state is not defined"
+  },
+  {
+   "id": "brentwood-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "gippsland-lakes",
+   "error": "state is not defined"
+  },
+  {
+   "id": "grand-cayman-bio-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "holbox",
+   "error": "state is not defined"
+  },
+  {
+   "id": "hong-kong",
+   "error": "state is not defined"
+  },
+  {
+   "id": "indian-river-lagoon",
+   "error": "state is not defined"
+  },
+  {
+   "id": "jervis-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "krabi",
+   "error": "state is not defined"
+  },
+  {
+   "id": "kuala-selangor",
+   "error": "state is not defined"
+  },
+  {
+   "id": "la-parguera",
+   "error": "state is not defined"
+  },
+  {
+   "id": "la-paz",
+   "error": "state is not defined"
+  },
+  {
+   "id": "laguna-grande",
+   "error": "state is not defined"
+  },
+  {
+   "id": "laguna-manialtepec",
+   "error": "state is not defined"
+  },
+  {
+   "id": "luminous-lagoon",
+   "error": "state is not defined"
+  },
+  {
+   "id": "matsu-islands",
+   "error": "state is not defined"
+  },
+  {
+   "id": "mosquito-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "muscat",
+   "error": "state is not defined"
+  },
+  {
+   "id": "pingtan",
+   "error": "state is not defined"
+  },
+  {
+   "id": "puget-sound",
+   "error": "state is not defined"
+  },
+  {
+   "id": "salt-river-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "tomales-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "toyama-bay",
+   "error": "state is not defined"
+  },
+  {
+   "id": "uae-east-coast",
+   "error": "state is not defined"
+  },
+  {
+   "id": "udupi-mangaluru",
+   "error": "state is not defined"
+  }
+ ]
+}
