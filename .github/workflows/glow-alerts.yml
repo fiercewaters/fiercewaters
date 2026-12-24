@@ -1,0 +1,26 @@
+# Works out today's odds for every location when request.txt changes on this branch.
+# This branch is not part of the site. Its result, odds.json, is read by the glow alert check.
+name: Glow alert odds
+on:
+  push:
+    branches: [glow-alerts]
+    paths: [request.txt]
+permissions:
+  contents: write
+concurrency: glow-alerts
+jobs:
+  odds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund jsdom@27
+      - run: node odds.mjs
+      - name: Save them
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add odds.json && git commit -q -m "Odds for the alert check" && git push -q
