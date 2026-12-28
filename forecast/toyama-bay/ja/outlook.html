@@ -541,15 +541,26 @@ function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d)
   const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
   const Wg=rs.filter(r=>r.score>=3).reduce((a,r)=>a+r.w,0);
   return{d,seen:Ws>=W/2,good:Wg>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
-function obsFor(d){const nk=nightKey();return nightObs(d,d===nk&&!state.demo&&state.live.length?state.live.filter(r=>r.night===d):d===nk&&state.demo?state.demo:state.past[d])}
+// A night's own reports: tonight's from the live list (or the sample set), earlier nights' from the history.
+function repsFor(d){const nk=nightKey();return d===nk&&!state.demo&&state.live.length?state.live.filter(r=>r.night===d):d===nk&&state.demo?state.demo:state.past[d]}
+function obsFor(d){return nightObs(d,repsFor(d))}
 const dayGap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 function persistFor(d,model){const nk=nightKey();
   for(let g=1;g<=PERSIST.days;g++){const o=addDays(d,-g);if(o>nk)continue;const ob=obsFor(o);
     if(ob){const w=PERSIST.w0*Math.pow(.5,(g-1)/PERSIST.half)*Math.min(1,ob.W/PERSIST.full);return{p:w*ob.q+(1-w)*model,w,gap:g,ob}}}
   return null}
+// The odds for one night, the same on the forecast and the outlook: the model, carried toward recent sightings,
+// then blended with that night's own reports once it has begun, and 100% once a good display has been seen.
+function nightOdds(d,M=modelFor(d)){const per=persistFor(d,M.model),base=per?per.p:M.model;
+  const own=d<=nightKey()?(repsFor(d)||[]):[],rs=own.length?weigh(own,expectP(M),{today,sunset:M.n.sunset}):[],ix=index(rs),ob=own.length?nightObs(d,own):null,seen=!!(ob&&ob.good);
+  let p=base;if(ix.p!=null){const k=ix.W/(ix.W+1);p=(1-k)*base+k*ix.p}
+  return{p:seen?1:p,per,base,rs,ix,seen,M}}
 
 /* ---- state ---- */
-const today=VH&&lp(Date.now()).h<Math.min(12,VH.to+1)?nightKey():lp(Date.now()).date; // a site watched after midnight keeps showing last evening's night until its viewing hours end
+// "Tonight" is the night in progress until 5 AM local time, then the coming evening. A site watched after midnight
+// (viewing hours) keeps last evening's night until its viewing hours end. Reports are still filed by nightKey() (noon).
+function tonightKey(t=Date.now()){const p=lp(t),cut=VH?Math.max(5,Math.min(12,VH.to+1)):5;return p.h<cut?nightKey(t):p.date}
+const today=tonightKey();
 const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('embed');
 let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0,night:null,sentNight:null,done:[]};
 $('day').value=today;
@@ -579,14 +590,11 @@ function render(){
   const day=state.day,M=modelFor(day),n=M.n,s=M.s,c=M.c,nk=nightKey(),TN=nk===day?M:modelFor(nk);
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
   const rs=weigh(pool,expectP(TN),{today,sunset:TN.n.sunset});
-  const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // before noon the reports are last night's: only persistence carries them into tonight
-  const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.good);
-  let overall=base;
-  if(blend&&ix.p!=null){const k=ix.W/(ix.W+1);overall=(1-k)*base+k*ix.p}
-  if(seenNow)overall=1;
+  const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // from 5 AM the reports are last night's: only persistence carries them into tonight
+  const NO=nightOdds(day,M),per=NO.per,seenNow=NO.seen,overall=NO.p;
   gauge($('gAll'),overall,{label:'今夜よい光景が見られる確率',text:seenNow?'よい発光を確認':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'シーズン'});gauge($('gDark'),n.pct,{label:'暗さ'});gauge($('gCon'),c.C,{label:'条件'});
   gauge($('gRep'),showRep?ix.p:null,{label:'報告'});
   const isToday=day===today,dayName=isToday?'今夜':df.format(new Date(day+'T12:00Z'));
@@ -595,7 +603,7 @@ function render(){
   const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'最盛期':sb>=.4?'シーズン中':sb>=.15?'シーズンの始めか終わり':'シーズンオフ';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?'条件はいつもの週より悪い。':c.mult>1.05?'条件はいつもの週より良い。':'';
-  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}は${ph}`:`${s.month}は${ph}`)}、月の輝面率は ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'で、見られる時間帯に月が出ています':'で、見られる時間帯にはまだ月が出ていません'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length}件の見物客の報告${rs.length>1?'':''}を反映。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`条件だけの予報は ${Math.round(M.model*100)}% ですが、${per.gap===1?'前の晩':`${per.gap}晩前`}に発光が${per.ob.seen?'見られた':'見られなかった'}ため${per.p>M.model?'上げて':'下げて'}います。`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}は${ph}`:`${s.month}は${ph}`)}、月の輝面率は ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'で、見られる時間帯に月が出ています':'で、見られる時間帯にはまだ月が出ていません'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length}件の見物客の報告${rs.length>1?'':''}を反映。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`条件だけの予報は ${Math.round(M.model*100)}% ですが、${per.gap===1?'前の晩':`${per.gap}晩前`}に${per.p>M.model?'発光が見られたため上げて':per.ob.seen?'かすかな発光しか見られなかったため下げて':'発光が見られなかったため下げて'}います。`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'今夜':ago===1?'昨夜':new Date(d+'T12:00Z').toLocaleDateString('ja',{month:'short',day:'numeric',timeZone:'UTC'})}：${ob.seen?LABELS[ob.best].toLowerCase():'見えず'}`)}
    $('recent').textContent=rec.length?`最近の報告：${rec.join('；')}。`:''}
   const facts=VH?[['日の入り',fmtT(n.sunset)],['観察時間',`${fmtT(n.v0)}〜${fmtT(n.v1)}${VH.from<12?`（${sdf.format(DT(addDays(day,1)))}）`:''}`],n.best&&n.best.b-n.best.a>=18e5?['最も暗い時間',`${fmtT(n.best.a)}〜${fmtT(n.best.b)}`]:n.best?['最も暗い時間',`短時間、${fmtT(n.best.a)}`]:['最も暗い時間','ずっと月明かりあり']]:n.show?[['日の入り',fmtT(n.sunset)],[s.lf>=.5?'見られる時間':'見られる夜の時間',`約 ${fmtT(n.show)}`]]:[['日の入り',fmtT(n.sunset)],['暗くなる時刻',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['最も暗い時間',`${fmtT(n.best.a)}〜${fmtT(n.best.b)}`]:n.best?['最も暗い時間',`短時間、${fmtT(n.best.a)}`]:['最も暗い時間','一晩中月明かりあり']];
@@ -669,18 +677,17 @@ function loadElse(){if(ELSE)return;ELSE={};fetch('../../odds.json?h='+Math.floor
   if(j&&j.sites&&Date.now()-Date.parse(j.generated)<8*36e5){ELSE=j.sites;render()}}).catch(()=>{})}
 function better(day,isToday,overall,seenNow){const el=$('better');
   if(!isToday||seenNow||overall>=.35||EMBED){el.hidden=true;return}
-  const out=[],nk=nightKey();
-  const wk=Array.from({length:7},(_,k)=>{const d=addDays(nk,k),M=modelFor(d),per=persistFor(d,M.model);return{d,k,p:per?per.p:M.model}}).slice(1);
+  const out=[];
+  const wk=Array.from({length:7},(_,k)=>{const d=addDays(today,k);return{d,k,p:nightOdds(d).p}}).slice(1);
   const b=wk.reduce((x,r)=>r.p>x.p?r:x,wk[0]);
   if(b&&b.p>=overall+.05)out.push(`今週いちばんの夜：<a href="./?date=${b.d}"><b>${esc(ldf.format(DT(b.d)))}</b></a>、${P100(b.p)}。`);
   const st=seasonText();if(st)out.push(esc(st));
   loadElse();const alt=Object.entries(ELSE||{}).filter(([id,o])=>id!==SITE.id&&ALL_SITES[id]&&typeof o.p==='number').sort((x,y)=>y[1].p-x[1].p)[0];
   if(alt&&alt[1].p>=overall+.1)out.push(`今夜ほかで光っている場所：<a href="../../${alt[0]}/"><b>${esc(ALL_SITES[alt[0]])}</b></a>, ${alt[1].seen?'よい発光を確認':P100(alt[1].p)}。`);
   el.innerHTML=out.map(x=>`<p>${x}</p>`).join('');el.hidden=!out.length}
-function olRows(){const nk=nightKey();
-  return Array.from({length:365},(_,k)=>{const d=addDays(nk,k),M=modelFor(d);
-    const per=persistFor(d,M.model);
-    return{d,k,p:per?per.p:M.model,s:M.s.pct,since:M.s.since,ln:M.s.ln?M.s.ln.n:null,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
+function olRows(){
+  return Array.from({length:365},(_,k)=>{const d=addDays(today,k),M=modelFor(d);
+    return{d,k,p:nightOdds(d,M).p,s:M.s.pct,since:M.s.since,ln:M.s.ln?M.s.ln.n:null,dk:M.n.pct,c:M.c.mult,moon:M.n.ill.frac,cloud:M.n.cloud,wx:M.c.Uv!=null}})}
 const nightName=r=>r.k===0?'今夜':ldf.format(DT(r.d));
 const tipHtml=r=>`<b>${esc(nightName(r))}</b><br>${P100(r.p)}（よい光景の確率）<br><span class="tm">シーズン ${P100(r.s)}、暗さ ${P100(r.dk)}（月 ${P100(r.moon)}${r.cloud!=null?`, ${P100(r.cloud)} 雲量`:''}), ${r.wx?wxWord(r):'平年並みの天気と仮定'}${r.since!=null?`, day ${r.since} after a big tide`:''}${r.ln!=null?`, ${ORD(r.ln)} night after the full moon`:''}</span>`;
 function showTip(box,html,x,y){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';t.setAttribute('aria-hidden','true');box.appendChild(t)}
