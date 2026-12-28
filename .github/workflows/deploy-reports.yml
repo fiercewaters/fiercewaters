@@ -43,7 +43,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Test the spam rules
-        run: node test/screen.test.mjs && node test/ai.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs && node test/contact.test.mjs
+        run: node test/screen.test.mjs && node test/ai.test.mjs && node test/ssc.test.mjs && node test/admin.test.mjs && node test/contact.test.mjs && node test/nights.test.mjs
 
       - name: Test the profiler reader against Ocean Networks Canada
         continue-on-error: true

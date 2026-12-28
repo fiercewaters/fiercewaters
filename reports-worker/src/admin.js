@@ -52,8 +52,9 @@ export async function adminHistory(req, url, env, sites) {
   const day = (v, d) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : d);
   const from = day(url.searchParams.get('from'), '2000-01-01'), to = day(url.searchParams.get('to'), '2999-12-31');
   const { results } = await env.DB.prepare(
-    `SELECT site, night, client, score, location, at, text, verdict, reason, removed FROM reports
-     WHERE (?1 = '' OR site = ?1) AND night BETWEEN ?2 AND ?3 ORDER BY night DESC, at DESC LIMIT ${MAX_ROWS}`
+    `SELECT r.site, r.night, r.client, r.score, r.location, r.at, r.text, r.verdict, r.reason, r.removed, o.shown AS odds_shown, o.model AS odds_model
+     FROM reports r LEFT JOIN odds o ON o.site = r.site AND o.night = r.night
+     WHERE (?1 = '' OR r.site = ?1) AND r.night BETWEEN ?2 AND ?3 ORDER BY r.night DESC, r.at DESC LIMIT ${MAX_ROWS}`
   ).bind(sq, from, to).all();
   return json({ site: sq || 'all', from, to, count: results.length, truncated: results.length === MAX_ROWS, reports: results }, 200, h);
 }
@@ -101,6 +102,7 @@ td.n{text-align:right}tr.gone td{text-decoration:line-through;color:#6b7b8f}tr.g
 </form>
 <p id="msg">Enter the key to see every report. It is kept only in this tab.</p>
 <p style="color:#93a6bb;font-size:13px;margin:-4px 0 10px">“Mark false” hides a report from the public pages and the forecast. It stays here, struck through, and can be restored.</p>
+<h2 id="cmpH" hidden style="font-size:18px">Forecast against reports</h2><div id="cmp"></div>
 <div id="out"></div>
 <h1 style="margin-top:28px">Messages</h1>
 <p id="mmsg">Sent with the contact form. They load with the button above.</p>
@@ -116,9 +118,19 @@ $('f').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();sessi
     rows=j.reports;$('csv').disabled=!rows.length;
     const by={};for(const x of rows)(by[x.site]||=[]).push(x.score);
     $('msg').textContent=j.count+' report'+(j.count===1?'':'s')+(j.truncated?' (first '+j.count+' only; narrow the dates)':'')+'. '+Object.entries(by).map(([s,a])=>s+': '+a.length).join(', ');
-    $('out').innerHTML=rows.length?'<table><tr><th>Night</th><th>Location</th><th>Sent</th><th class="n">Score</th><th>Where</th><th>Description</th><th>Check</th><th></th></tr>'+rows.map((x,i)=>
-      '<tr'+(x.removed?' class="gone"':'')+'><td>'+esc(x.night)+'</td><td>'+esc(x.site)+'</td><td>'+esc(new Date(x.at).toISOString().slice(0,16).replace('T',' '))+' UTC</td><td class="n">'+x.score+' <small>'+esc(LABELS[x.score])+'</small></td><td>'+esc(x.location)+'</td><td>'+esc(x.text)+'</td><td class="v-'+esc(x.verdict)+'">'+esc(x.verdict||'')+(x.reason?' <small>('+esc(x.reason)+')</small>':'')+'</td><td><button class="sm" data-i="'+i+'">'+(x.removed?'Restore':'Mark false')+'</button></td></tr>').join('')+'</table>':''}
+    compare();
+    $('out').innerHTML=rows.length?'<table><tr><th>Night</th><th>Location</th><th>Sent</th><th class="n">Odds</th><th class="n">Score</th><th>Where</th><th>Description</th><th>Check</th><th></th></tr>'+rows.map((x,i)=>
+      '<tr'+(x.removed?' class="gone"':'')+'><td>'+esc(x.night)+'</td><td>'+esc(x.site)+'</td><td>'+esc(new Date(x.at).toISOString().slice(0,16).replace('T',' '))+' UTC</td><td class="n">'+pct(x.odds_model??x.odds_shown)+'</td><td class="n">'+x.score+' <small>'+esc(LABELS[x.score])+'</small></td><td>'+esc(x.location)+'</td><td>'+esc(x.text)+'</td><td class="v-'+esc(x.verdict)+'">'+esc(x.verdict||'')+(x.reason?' <small>('+esc(x.reason)+')</small>':'')+'</td><td><button class="sm" data-i="'+i+'">'+(x.removed?'Restore':'Mark false')+'</button></td></tr>').join('')+'</table>':''}
   catch(err){$('msg').textContent='Could not reach the service.'}};
+const pct=v=>v==null?'':Math.round(v*100)+'%';
+// Each night at a location counts once: its middle score, 3 or more being a good display. The odds are those from
+// conditions alone, before reports counted. Left out: false or flagged reports, ones from elsewhere, nights without odds.
+function compare(){const by={};for(const x of rows)if(!x.removed&&x.location!=='away'&&x.verdict!=='abusive'&&x.odds_model!=null)(by[x.site+' '+x.night]||={o:x.odds_model,s:[]}).s.push(x.score);
+  const ns=Object.values(by).map(n=>{const s=n.s.sort((a,b)=>a-b);return{o:n.o,good:s[(s.length-1)>>1]>=3}});
+  $('cmpH').hidden=!rows.length;if(!rows.length){$('cmp').innerHTML='';return}
+  if(!ns.length){$('cmp').innerHTML='<p style="color:#93a6bb">No reported night has saved odds yet.</p>';return}
+  $('cmp').innerHTML='<table style="max-width:560px"><tr><th>Odds given</th><th class="n">Nights reported</th><th class="n">Average odds</th><th class="n">Good display seen</th></tr>'+[0,1,2,3,4].map(b=>{
+    const a=ns.filter(n=>Math.min(4,Math.floor(n.o*5+1e-9))===b);return a.length?'<tr><td>'+b*20+' to '+(b+1)*20+'%</td><td class="n">'+a.length+'</td><td class="n">'+pct(a.reduce((s,n)=>s+n.o,0)/a.length)+'</td><td class="n">'+a.filter(n=>n.good).length+' ('+pct(a.filter(n=>n.good).length/a.length)+')</td></tr>':''}).join('')+'</table><p style="color:#93a6bb;font-size:13px">If the odds are right, the last two columns should come out close once a row has about 30 nights or more.</p>'}
 async function loadMsgs(k){try{const r=await fetch('/admin/messages',{headers:{Authorization:'Bearer '+encodeURIComponent(k)},cache:'no-store'}),j=await r.json();
   if(!r.ok){$('mmsg').textContent=j.error||('Error '+r.status);$('mout').innerHTML='';return}
   $('mmsg').textContent=j.count?j.count+' message'+(j.count===1?'':'s')+'.':'No messages yet.';
@@ -128,10 +140,10 @@ $('out').onclick=async e=>{const btn=e.target.closest('button[data-i]');if(!btn)
   btn.disabled=true;try{const r=await fetch('/admin/remove',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(k),'Content-Type':'application/json'},
     body:JSON.stringify({site:x.site,night:x.night,client:x.client,removed:!x.removed})}),j=await r.json();
     if(!r.ok){btn.disabled=false;$('msg').textContent=j.error||('Error '+r.status);return}
-    x.removed=j.removed?1:0;btn.closest('tr').classList.toggle('gone',!!x.removed);btn.textContent=x.removed?'Restore':'Mark false';btn.disabled=false}
+    x.removed=j.removed?1:0;compare();btn.closest('tr').classList.toggle('gone',!!x.removed);btn.textContent=x.removed?'Restore':'Mark false';btn.disabled=false}
   catch(err){btn.disabled=false}};
-$('csv').onclick=()=>{const cols=['site','night','at_utc','score','location','text','verdict','reason','marked_false'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv=[cols.join(',')].concat(rows.map(x=>[x.site,x.night,new Date(x.at).toISOString(),x.score,x.location,x.text,x.verdict,x.reason,x.removed?'yes':''].map(q).join(','))).join('\\n');
+$('csv').onclick=()=>{const cols=['site','night','at_utc','odds_before_reports','odds_shown','score','location','text','verdict','reason','marked_false'],q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[cols.join(',')].concat(rows.map(x=>[x.site,x.night,new Date(x.at).toISOString(),x.odds_model,x.odds_shown,x.score,x.location,x.text,x.verdict,x.reason,x.removed?'yes':''].map(q).join(','))).join('\\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='glow-reports-'+($('site').value||'all')+'.csv';a.click()};
 </script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex',

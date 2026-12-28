@@ -4,7 +4,7 @@
 //   POST /contact                          -> contact form message, read privately on /admin (src/contact.js)
 //   GET  /admin, /admin/history            -> private report history for the site owner (src/admin.js)
 //   POST /admin/remove                     -> mark a report false (hidden from the public pages) or restore it
-//   POST /reports                          -> add or replace this visitor's report for the current night at a location
+//   POST /reports                          -> add or replace this visitor's report for one of the last nights at a location
 // Runs as a Cloudflare Worker with a D1 database bound as DB.
 
 import { screen } from './screen.js';
@@ -12,6 +12,7 @@ import { aiScreen, NOTES } from './ai.js';
 import { nightKey } from './night.js';
 import { refresh, latest } from './onc.js';
 import { refreshSsc } from './ssc.js';
+import { refreshOdds } from './odds.js';
 import { adminHistory, adminMessages, adminPage, adminRemove } from './admin.js';
 import { contact } from './contact.js';
 
@@ -25,13 +26,15 @@ const RESEND_WAIT_MS = 5e3;        // a visitor can add details right after a on
 const MAX_CLIENTS_PER_IP = 3;      // different "visitors" from one connection per night
 const MAX_PER_NIGHT = 2000;        // safety valve for the whole site
 const MAX_BODY = 2048;             // bytes
+const REPORT_DAYS = 7;             // a report can be for the current night or up to this many nights before it
 const PUBLIC_DAYS = 14;            // the public list only serves recent nights; the full history is private (/admin)
 
 export default {
-  // Hourly: pull live measurements from Ocean Networks Canada and the SalishSeaCast model.
+  // Hourly: keep a copy of the published odds, and pull live measurements from Ocean Networks Canada and the SalishSeaCast model.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(refresh(env).then((r) => console.log('onc refresh', JSON.stringify(r))));
     ctx.waitUntil(refreshSsc(env).then((r) => console.log('ssc refresh', JSON.stringify(r))));
+    ctx.waitUntil(refreshOdds(env, SITES).then((r) => console.log('odds refresh', JSON.stringify(r))));
   },
 
   async fetch(req, env) {
@@ -122,16 +125,21 @@ async function submit(req, env, cors) {
     return json({ error: 'Reports aren\'t switched on yet.' }, 503, cors);
   }
 
-  const now = Date.now(), night = nightKey(now, SITES[site]);
+  // The night the report is for. Without one (pages loaded before this was added), it's the current night.
+  const now = Date.now(), cur = nightKey(now, SITES[site]);
+  const night = b.night == null ? cur : b.night;
+  if (!inReach(night, cur)) return json({ error: 'Pick one of the last seven nights.' }, 400, cors);
+  const was = b.was == null || b.was === night ? null : b.was; // moving a report from another night
+  if (was && !inReach(was, cur)) return json({ error: 'Pick one of the last seven nights.' }, 400, cors);
   const ipHash = await sha256(`${env.HASH_SALT || env.TURNSTILE_SECRET || 'dev'}|${night}|${ip}`);
 
   const prev = await env.DB.prepare('SELECT at, score, text, verdict, reason, notes, screened_by FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3').bind(site, night, client).first();
   if (prev && now - prev.at < RESEND_WAIT_MS) return json({ error: 'One moment, then send again.' }, 429, cors);
   if (!prev) {
     const fromIp = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1 AND ip_hash = ?2').bind(night, ipHash).first();
-    if (fromIp && fromIp.n >= MAX_CLIENTS_PER_IP) return json({ error: 'Too many reports from this connection tonight.' }, 429, cors);
+    if (fromIp && fromIp.n >= MAX_CLIENTS_PER_IP) return json({ error: 'Too many reports from this connection for this night.' }, 429, cors);
     const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE night = ?1').bind(night).first();
-    if (all && all.n >= MAX_PER_NIGHT) return json({ error: 'Reports are full for tonight.' }, 503, cors);
+    if (all && all.n >= MAX_PER_NIGHT) return json({ error: 'Reports are full for this night.' }, 503, cors);
   }
 
   // The rules always run first (they catch links and swearing for free). Other descriptions go to the AI check when it's
@@ -151,6 +159,9 @@ async function submit(req, env, cors) {
        notes = excluded.notes, screened_by = excluded.screened_by`
   ).bind(night, client, score, where, now, text, s ? s.verdict : null, s ? s.reason : null, ipHash, site,
     s && s.notes && s.notes.length ? JSON.stringify(s.notes) : null, s ? by : null).run();
+
+  // A moved report leaves its old night. One the site owner marked false stays put.
+  if (was) await env.DB.prepare('DELETE FROM reports WHERE site = ?1 AND night = ?2 AND client = ?3 AND removed = 0').bind(site, was, client).run();
 
   const cnt = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE site = ?1 AND night = ?2 AND removed = 0').bind(site, night).first();
   return json({
@@ -175,6 +186,12 @@ function fixAi(a, score) {
   if (score === 0 && a.verdict === 'implausible') { out.verdict = 'unclear'; }
   if (a.notes && a.notes.length) out.notes = a.notes;
   return out;
+}
+
+function inReach(night, cur) {
+  if (typeof night !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(night)) return false;
+  const gap = (Date.parse(cur) - Date.parse(night)) / 864e5;
+  return gap >= 0 && gap <= REPORT_DAYS;
 }
 
 async function sha256(s) {

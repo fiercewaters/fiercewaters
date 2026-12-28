@@ -3,7 +3,8 @@
 A small Cloudflare Worker that stores the "What did you see?" reports from the glow forecast page.
 
 - `GET /reports?night=YYYY-MM-DD` returns that night's reports. With no `night`, it returns the current night.
-- `POST /reports` adds or replaces this visitor's report for the current night.
+- `POST /reports` adds or replaces this visitor's report for the current night, or for any of the seven nights before it (`night`). Sending `was` moves a report from another night.
+- Every hour the service copies the published odds from `oceanglow.net/forecast/odds.json` into the `odds` table. `/admin` shows them beside each report, with a table of how often a good display was seen at each level of odds.
 - Only the last 14 nights are public. Older nights come back empty, so nobody can rebuild the full history from the public address.
 - `GET /admin` is a private page with every report ever sent, for the site owner. It asks for the admin key: a long random password saved as the GitHub secret `ADMIN_KEY`. The deploy copies it to the Worker. Without the secret, the history stays switched off. The key goes in a request header, never in a link.
 
@@ -13,7 +14,7 @@ It runs on Cloudflare's free plan. Reports are kept in a D1 database (Cloudflare
 
 - **Bot check.** Every report needs a Cloudflare Turnstile token. Most people never see a challenge.
 - **Only from the forecast page.** Reports sent from other websites are refused.
-- **Limits.** Each visitor gets one report per night, and can change it at most every two minutes. One connection can send reports for at most three visitors a night, and the whole site takes at most 2,000 reports a night.
+- **Limits.** Each visitor gets one report for each night, and can change it at most every two minutes. One connection can send reports for at most three visitors a night, and the whole site takes at most 2,000 reports a night.
 - **Description check.** Word rules in `src/screen.js` run first and catch swearing, links, emails and phone numbers. When the GitHub secret `ANTHROPIC_API_KEY` is set, every other description then goes to Claude Haiku (`src/ai.js`), once, when the report is sent. It understands any language and notes conditions people mention (bright moon, lights nearby, cloud, rain, wind or chop, murky water). Its answer is stored with the report. If the call fails, or there's no key, the rules decide alone. It costs roughly $0.0001 per description. Each description lands in one of four groups:
   - *plausible*: it describes the water.
   - *unclear*: it isn't clearly about the water.
@@ -32,7 +33,8 @@ It runs on Cloudflare's free plan. Reports are kept in a D1 database (Cloudflare
 | `src/index.js` | The service itself. |
 | `src/screen.js` | The description rules. Edit the word lists here. |
 | `src/ai.js` | The AI description check (Claude Haiku), used when `ANTHROPIC_API_KEY` is set. |
-| `src/night.js` | Works out which evening a report belongs to. Reports sent before noon count for the night before. |
+| `src/night.js` | Works out the current night. Before noon it's the night before. |
+| `src/odds.js` | Saves each night's published odds. |
 | `migrations/` | The database table. |
 | `wrangler.toml` | Cloudflare settings. The database ID goes here. |
 | `test/screen.test.mjs` | Tests for the rules. Run them with `node test/screen.test.mjs`. |
