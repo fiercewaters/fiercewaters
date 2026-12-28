@@ -238,7 +238,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
 <script>
 {
 const PAGE='home';
-const SITE={"id":"matsu-islands","name":"馬祖列島","region":"台灣連江縣","country":"台灣","tz":"Asia/Taipei","lat":26.16,"lng":119.95,"water":"海灣","sub":"今晚藍眼淚會亮嗎？馬祖列島各海灣今晚出現好螢光的機率。","blurb":"位於福建沿海外的一小群島嶼，以“藍眼淚”聞名全台：夜光藻藻華讓海浪變成電光藍。每年春天都有大批遊客到南竿和北竿的海灣觀賞。螢光會隨風從一個海灣移到另一個海灣，幾天之內就會出現又消失。","bestMonths":"4 月至 6 月，風小的暗夜","placeholder":"晚上 10 點左右，北海坑道和鐵堡沿岸的浪花一片亮藍","repHint":"在遠離燈光的地方看浪花，或丟一顆小石子下去，告訴我們有多亮。","where":[["dock","南竿或北竿的海灣（鐵堡、梅石澳、塘後、芹壁）",1],["inlet","莒光或東引",0.6],["away","其他地方",0]],"awayWhy":"不在馬祖列島","screenSeason":"螢光來自夜光藻（Noctiluca scintillans），每年 4 月至 6 月在馬祖一帶形成藻華。7 月水溫超過 27 °C 後數量驟減。白天藻華看起來像海面上的紅褐色條帶。","obs":false,"wxPastDays":8,"season":{"monthly":[0.06,0.1,0.3,0.7,0.85,0.6,0.25,0.12,0.08,0.06,0.06,0.06],"tide":null,"note":"2016 年在南竿的浮游生物調查發現，夜光藻在 4、5 月數量很多（每升最多 1,600 個細胞），6 月減少，到 7 月水溫超過 27 °C 時消失。3 月起就零星有人看到。夏末由其他會發光的浮游生物接手，所以螢光不會完全停止。"},"tide":null,"tideStation":null,"persist":{"w0":0.8,"half":2.0,"days":6},"factors":[{"k":"calm","w":40,"label":"海面平靜","p":{"hours":72,"lo":5.2,"hi":9.6,"wind":1,"sal":0},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"words":["前幾天風大","前幾天風小"]},{"k":"view","w":30,"label":"觀賞時的天氣","refs":[["Matsu blue tears guide 2026","https://www.matsu.live/travel-guide/matsu-blue-tears-guide-2026"]],"words":["天黑後有風或下雨","平靜、乾燥的夜晚"]},{"k":"sst","w":15,"label":"海水溫度","p":{"pts":[[15,0],[18,0.8],[20,1],[24,1],[27,0]],"norm":[13.2,12.4,13.6,18.0,22.0,25.8,27.6,28.4,28.3,26.0,21.6,17.4]},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"與該日期的常值比較，因為季節曲線已經考慮了通常的升溫","words":["海水比螢光喜歡的溫度偏高或偏低","海水溫度適宜"]},{"k":"rain","w":10,"label":"過去 3 天的極端降雨","p":{"hours":72,"lo":50,"hi":145},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"河水為浮游生物的獵物帶來養分，所以只有當地的極端降雨才會扣分","words":["極端降雨","沒有極端降雨"]},{"k":"sun","w":5,"label":"近期日照","refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"夜光藻以其他浮游生物為食，本身不靠陽光，所以日照的權重很小","words":["近期日照少","近期日照充足"]}]};
+const SITE={"id":"matsu-islands","name":"馬祖列島","region":"台灣連江縣","country":"台灣","tz":"Asia/Taipei","lat":26.16,"lng":119.95,"water":"海灣","sub":"今晚藍眼淚會亮嗎？馬祖列島各海灣今晚出現好螢光的機率。","blurb":"位於福建沿海外的一小群島嶼，以“藍眼淚”聞名全台：夜光藻藻華讓海浪變成電光藍。每年春天都有大批遊客到南竿和北竿的海灣觀賞。螢光會隨風從一個海灣移到另一個海灣，幾天之內就會出現又消失。","bestMonths":"4 月至 6 月，風小的暗夜","placeholder":"晚上 10 點左右，北海坑道和鐵堡沿岸的浪花一片亮藍","repHint":"在遠離燈光的地方看浪花，或丟一顆小石子下去，告訴我們有多亮。","where":[["dock","南竿或北竿的海灣（鐵堡、梅石澳、塘後、芹壁）",1],["inlet","莒光或東引",0.6],["away","其他地方",0]],"awayWhy":"不在馬祖列島","screenSeason":"螢光來自夜光藻（Noctiluca scintillans），每年 4 月至 6 月在馬祖一帶形成藻華。7 月水溫超過 27 °C 後數量驟減。白天藻華看起來像海面上的紅褐色條帶。","obs":false,"wxPastDays":8,"season":{"monthly":[0.04,0.06,0.18,0.41,0.5,0.35,0.15,0.07,0.05,0.04,0.04,0.04],"tide":null,"note":"2016 年在南竿的浮游生物調查發現，夜光藻在 4、5 月數量很多（每升最多 1,600 個細胞），6 月減少，到 7 月水溫超過 27 °C 時消失。3 月起就零星有人看到。夏末由其他會發光的浮游生物接手，所以螢光不會完全停止。每次出現往往只持續一兩天，所以即使在最好的月份，曲線也只保持在約 50%。"},"tide":null,"tideStation":null,"persist":{"w0":0.8,"half":2.0,"days":6},"factors":[{"k":"calm","w":40,"label":"海面平靜","p":{"hours":72,"lo":5.2,"hi":9.6,"wind":1,"sal":0},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"words":["前幾天風大","前幾天風小"]},{"k":"view","w":30,"label":"觀賞時的天氣","refs":[["Matsu blue tears guide 2026","https://www.matsu.live/travel-guide/matsu-blue-tears-guide-2026"]],"words":["天黑後有風或下雨","平靜、乾燥的夜晚"]},{"k":"sst","w":15,"label":"海水溫度","p":{"pts":[[15,0],[18,0.8],[20,1],[24,1],[27,0]],"norm":[13.2,12.4,13.6,18.0,22.0,25.8,27.6,28.4,28.3,26.0,21.6,17.4]},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"與該日期的常值比較，因為季節曲線已經考慮了通常的升溫","words":["海水比螢光喜歡的溫度偏高或偏低","海水溫度適宜"]},{"k":"rain","w":10,"label":"過去 3 天的極端降雨","p":{"hours":72,"lo":50,"hi":145},"refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"河水為浮游生物的獵物帶來養分，所以只有當地的極端降雨才會扣分","words":["極端降雨","沒有極端降雨"]},{"k":"sun","w":5,"label":"近期日照","refs":[["Tsai et al. 2018, Mar. Pollut. Bull. 127:553","https://doi.org/10.1016/j.marpolbul.2017.12.041"]],"refNote":"夜光藻以其他浮游生物為食，本身不靠陽光，所以日照的權重很小","words":["近期日照少","近期日照充足"]}],"bloom":true};
 const LAT=SITE.lat,LNG=SITE.lng,TZ=SITE.tz,LIVE_WX=true,REPORTS_API='https://glow-reports.fiercewaters.workers.dev',TURNSTILE_KEY='0x4AAAAAAGU1WDGC_8-8xND-';
 let liveState=LIVE_WX?'loading':'off';
 const $=id=>document.getElementById(id);
@@ -511,6 +511,9 @@ function gauge(el,p,opt={}){
 /* ---- report filter ---- */
 const LABELS=['沒看到','微弱閃光','零星閃光','清晰螢光','明亮','非常好'];
 const WHERE=SITE.where;
+// On bloom pages (profile "bloom": true) most nights have no bloom, so the odds sit low. A report is then compared with
+// what a bloom would look like under that night's moon and weather (75% at the height of the season), not with the low odds.
+const expectP=M=>SITE.bloom&&M.s.pct>0?Math.max(M.model,Math.min(1,.75*Math.sqrt(Math.min(1,M.s.pct/Math.max(...SEASON)))*M.model/M.s.pct)):M.model;
 function weigh(reps,modelP,ctx){
   const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):null};
   const exp5=modelP*5;
@@ -534,7 +537,7 @@ function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,
    days, ignored after `days` days, and scaled down when the reports add up to less than `full` full-weight reports. */
 const PERSIST={w0:.7,half:1.5,days:5,full:2,...(SITE.persist||{})},QUAL=[0,.05,.25,.7,.9,1]; // how far each report score counts as a good display (3 = clear glow)
 function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d);
-  const rs=weigh(reps,M.model,{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
+  const rs=weigh(reps,expectP(M),{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
   const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
   const Wg=rs.filter(r=>r.score>=3).reduce((a,r)=>a+r.w,0);
   return{d,seen:Ws>=W/2,good:Wg>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
@@ -575,7 +578,7 @@ function render(){
   if(PAGE==='outlook')return renderOutlook();
   const day=state.day,M=modelFor(day),n=M.n,s=M.s,c=M.c,nk=nightKey(),TN=nk===day?M:modelFor(nk);
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
-  const rs=weigh(pool,TN.model,{today,sunset:TN.n.sunset});
+  const rs=weigh(pool,expectP(TN),{today,sunset:TN.n.sunset});
   const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // before noon the reports are last night's: only persistence carries them into tonight
   const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.good);
   let overall=base;
@@ -589,7 +592,7 @@ function render(){
   const isToday=day===today,dayName=isToday?'今晚':df.format(new Date(day+'T12:00Z'));
   $('verdict').textContent=seenNow?`${dayName}：已有人看到好景象`:`${dayName}：`+(overall>=.6?'很可能出現好景象':overall>=.35?'如果在附近，值得去看看':overall>=.15?'出現好景象的希望不大':'不太可能出現好景象');
   better(day,isToday,overall,seenNow);
-  const ph=s.base>=.7?'旺季':s.base>=.4?'當季':s.base>=.15?'淡旺季之間':'淡季';
+  const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'旺季':sb>=.4?'當季':sb>=.15?'淡旺季之間':'淡季';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?'環境條件比平常一週差。':c.mult>1.05?'環境條件比平常一週好。':'';
   $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}是${ph}`:`${s.month}是${ph}`)}，月亮被照亮 ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'，在出現螢光的時段在天上':'，但在出現螢光的時段還沒升起'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} 份遊客報告${rs.length>1?'':''}已計入。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`僅按環境條件的預報為 ${Math.round(M.model*100)}%，因為${per.gap===1?'前一晚':`${per.gap} 晚之前`}${per.ob.seen?'':'沒有'}看到螢光而${per.p>M.model?'調高':'調低'}。`:'');
@@ -656,7 +659,7 @@ const wxWord=r=>r.c>1.05?'天氣好於平常':r.c<.95?'天氣差於平常':'平�
 
 /* ---- when tonight looks poor: a better night this week, the glow season here, and the best place elsewhere ---- */
 const MON=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-function seasonText(){const mx=Math.max(...SEASON),th=Math.max(.4,.6*mx),on=SEASON.map(v=>v>=th);
+function seasonText(){const mx=Math.max(...SEASON),th=SITE.bloom?.6*mx:Math.max(.4,.6*mx),on=SEASON.map(v=>v>=th);
   if(on.every(Boolean))return'這裡全年都有螢光。';if(!on.some(Boolean))return'';
   let s=on.findIndex((v,i)=>v&&!on[(i+11)%12]);const runs=[];
   for(let k=0;k<12;k++){const i=(s+k)%12;if(on[i]&&!on[(i+11)%12])runs.push([i,i]);else if(on[i])runs[runs.length-1][1]=i}

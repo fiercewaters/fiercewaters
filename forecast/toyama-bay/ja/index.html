@@ -511,6 +511,9 @@ function gauge(el,p,opt={}){
 /* ---- report filter ---- */
 const LABELS=['見えず','かすかな光','ときどき光る','はっきり光る','明るい','とてもよい'];
 const WHERE=SITE.where;
+// On bloom pages (profile "bloom": true) most nights have no bloom, so the odds sit low. A report is then compared with
+// what a bloom would look like under that night's moon and weather (75% at the height of the season), not with the low odds.
+const expectP=M=>SITE.bloom&&M.s.pct>0?Math.max(M.model,Math.min(1,.75*Math.sqrt(Math.min(1,M.s.pct/Math.max(...SEASON)))*M.model/M.s.pct)):M.model;
 function weigh(reps,modelP,ctx){
   const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):null};
   const exp5=modelP*5;
@@ -534,7 +537,7 @@ function index(rs){const W=rs.reduce((s,r)=>s+r.w,0);return W>0?{p:rs.reduce((s,
    days, ignored after `days` days, and scaled down when the reports add up to less than `full` full-weight reports. */
 const PERSIST={w0:.7,half:1.5,days:5,full:2,...(SITE.persist||{})},QUAL=[0,.05,.25,.7,.9,1]; // how far each report score counts as a good display (3 = clear glow)
 function nightObs(d,reps){if(!reps||!reps.length)return null;const M=modelFor(d);
-  const rs=weigh(reps,M.model,{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
+  const rs=weigh(reps,expectP(M),{today,sunset:M.n.sunset}).filter(r=>r.w>=.25);if(!rs.length)return null;
   const W=rs.reduce((a,r)=>a+r.w,0),Ws=rs.filter(r=>r.score>=1).reduce((a,r)=>a+r.w,0),best=Math.max(...rs.map(r=>r.score));
   const Wg=rs.filter(r=>r.score>=3).reduce((a,r)=>a+r.w,0);
   return{d,seen:Ws>=W/2,good:Wg>=W/2,best,n:rs.length,W,q:rs.reduce((a,r)=>a+r.w*QUAL[r.score],0)/W}}
@@ -575,7 +578,7 @@ function render(){
   if(PAGE==='outlook')return renderOutlook();
   const day=state.day,M=modelFor(day),n=M.n,s=M.s,c=M.c,nk=nightKey(),TN=nk===day?M:modelFor(nk);
   const pool=(state.demo||state.live).filter(r=>r.night===nk);
-  const rs=weigh(pool,TN.model,{today,sunset:TN.n.sunset});
+  const rs=weigh(pool,expectP(TN),{today,sunset:TN.n.sunset});
   const ix=index(rs),showRep=day===nk||day===today,blend=day===nk; // before noon the reports are last night's: only persistence carries them into tonight
   const per=persistFor(day,M.model),base=per?per.p:M.model,tob=day===nk?obsFor(nk):null,seenNow=!!(tob&&tob.good);
   let overall=base;
@@ -589,7 +592,7 @@ function render(){
   const isToday=day===today,dayName=isToday?'今夜':df.format(new Date(day+'T12:00Z'));
   $('verdict').textContent=seenNow?`${dayName}：よい光景が確認されました`:`${dayName}：`+(overall>=.6?'よい光景が見られそう':overall>=.35?'近くにいるなら見に行く価値あり':overall>=.15?'よい光景はあまり期待できない':'よい光景は見られそうにない');
   better(day,isToday,overall,seenNow);
-  const ph=s.base>=.7?'最盛期':s.base>=.4?'シーズン中':s.base>=.15?'シーズンの始めか終わり':'シーズンオフ';
+  const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'最盛期':sb>=.4?'シーズン中':sb>=.15?'シーズンの始めか終わり':'シーズンオフ';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?'条件はいつもの週より悪い。':c.mult>1.05?'条件はいつもの週より良い。':'';
   $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}は${ph}`:`${s.month}は${ph}`)}、月の輝面率は ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'で、見られる時間帯に月が出ています':'で、見られる時間帯にはまだ月が出ていません'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length}件の見物客の報告${rs.length>1?'':''}を反映。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`条件だけの予報は ${Math.round(M.model*100)}% ですが、${per.gap===1?'前の晩':`${per.gap}晩前`}に発光が${per.ob.seen?'見られた':'見られなかった'}ため${per.p>M.model?'上げて':'下げて'}います。`:'');
@@ -656,7 +659,7 @@ const wxWord=r=>r.c>1.05?'平年より良い天気':r.c<.95?'平年より悪い�
 
 /* ---- when tonight looks poor: a better night this week, the glow season here, and the best place elsewhere ---- */
 const MON=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
-function seasonText(){const mx=Math.max(...SEASON),th=Math.max(.4,.6*mx),on=SEASON.map(v=>v>=th);
+function seasonText(){const mx=Math.max(...SEASON),th=SITE.bloom?.6*mx:Math.max(.4,.6*mx),on=SEASON.map(v=>v>=th);
   if(on.every(Boolean))return'ここでは一年中光が見られます。';if(!on.some(Boolean))return'';
   let s=on.findIndex((v,i)=>v&&!on[(i+11)%12]);const runs=[];
   for(let k=0;k<12;k++){const i=(s+k)%12;if(on[i]&&!on[(i+11)%12])runs.push([i,i]);else if(on[i])runs[runs.length-1][1]=i}
