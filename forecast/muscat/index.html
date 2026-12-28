@@ -45,7 +45,7 @@ header{background:linear-gradient(180deg,rgba(8,16,25,.75),rgba(13,26,41,.55) 70
 h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;text-wrap:balance;font-weight:800}
 .sub{color:var(--mut);margin:6px 0 0}
 .when{display:flex;gap:10px;align-items:center;color:var(--mut);font-size:14px}
-input[type=date]{font:16px Figtree,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+input[type=date],#rnight{font:16px Figtree,sans-serif;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
 .water{display:block;width:100%;height:46px;margin-top:18px}
 .disc{margin:12px 0 0;font-size:14px}.disc a{color:var(--mut);text-decoration:underline;text-underline-offset:3px}.disc a:hover{color:var(--ink)}
 #disclaimer{scroll-margin-top:20px}#disclaimer:target{color:var(--ink)}#disclaimer b{color:var(--ink)}
@@ -95,6 +95,7 @@ label.l{font-weight:600;display:block;margin-bottom:8px}
 textarea{width:100%;font:16px/1.4 Figtree;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:76px;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .go{font:700 16px Outfit;color:#06202a;background:var(--glow);border:0;border-radius:12px;min-height:48px;padding:0 22px;cursor:pointer}
+.alt{font:15px Figtree;color:var(--glow);background:none;border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer}.alt[hidden]{display:none}#rnight{max-width:100%}
 .go:disabled{opacity:.45;cursor:default}
 .ghost{font:600 14px Figtree;color:var(--mut);background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
 .status{font-size:14px;color:var(--mut)}
@@ -176,12 +177,13 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
     <h2>What did you see?</h2>
     <p class="sub" id="repSub">Stir the water with your hand or a paddle, away from the dock lights, and tell us how it looked.</p>
     <div class="pad">
+      <div><label class="l" for="rnight">Which night?</label><select id="rnight"></select></div>
       <div class="scores" id="scores"></div>
       <div><label class="l">Where were you?</label><div class="seg" id="where"></div></div>
       <div><label class="l" for="txt">Describe it in a few words (optional)</label>
         <textarea id="txt" maxlength="280" placeholder="Every wave lit up blue at Al Khairan, brightest where the water was churned by the rocks"></textarea></div>
       <div id="ts"></div>
-      <div class="row"><button class="go" id="send" disabled>Send report</button><span class="status" id="status"></span></div>
+      <div class="row"><button class="go" id="send" disabled>Send report</button><button type="button" class="alt" id="another" hidden>Report another night</button><span class="status" id="status"></span></div>
       <p class="phototip">Want a picture? <a class="nav" href="../photo-tips.html?from=muscat">Photo tips</a><br><span class="ptip">From the beach, set the phone low at the water&#x27;s edge and start the shot just before a wave breaks, or walk through the wet sand in the frame.</span></p>
     </div>
     <div class="row" style="margin-top:22px;justify-content:space-between">
@@ -525,7 +527,7 @@ function persistFor(d,model){const nk=nightKey();
 /* ---- state ---- */
 const today=VH&&lp(Date.now()).h<Math.min(12,VH.to+1)?nightKey():lp(Date.now()).date; // a site watched after midnight keeps showing last evening's night until its viewing hours end
 const EMBED=window.parent!==window&&new URLSearchParams(location.search).has('embed');
-let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0};
+let state={day:today,live:[],past:{},demo:null,pick:null,where:'dock',uid:null,db:null,api:null,ts:null,sample:null,lastSend:0,night:null,sentNight:null,done:[]};
 $('day').value=today;
 {const qd=new URLSearchParams(location.search).get('date');if(qd&&/^\d{4}-\d{2}-\d{2}$/.test(qd)&&isFinite(Date.parse(qd))){state.day=qd;$('day').value=qd}}
 $('scores').innerHTML=LABELS.map((l,i)=>`<button type="button" data-s="${i}" aria-pressed="false"><span class="num">${i}</span><small>${l}</small></button>`).join('');
@@ -560,7 +562,7 @@ function render(){
   if(seenNow)overall=1;
   gauge($('gAll'),overall,{label:'Chance of a good display tonight',text:seenNow?'Good glow seen':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
@@ -589,7 +591,8 @@ function render(){
   const lastNight=nk!==today;
   $('tRep').textContent=!showRep?'Visitor reports only cover the current night.':pool.length?`${pool.length} report${pool.length>1?'s':''} ${lastNight?'from last night':'tonight'}${pool.length>=2?`, mostly ${LABELS[[...pool.map(r=>r.score)].sort((a,b)=>a-b)[Math.floor((pool.length-1)/2)]].toLowerCase()}`:''}, counted as ${ix.W.toFixed(1)} after filtering.`:`No reports yet ${lastNight?'from last night':'tonight'}. Be the first.`;
   $('logTitle').textContent=lastNight?'Last night\'s reports':'Tonight\'s reports';
-  $('repSub').textContent=(lastNight?'Reports sent before noon count toward last night. ':'')+SITE.repHint+(state.api?' Tap a rating to send it. You can add details after.':'');
+  fillNights();
+  $('repSub').textContent=SITE.repHint+' Saw nothing? That helps just as much.'+(state.api?' Tap a rating to send it. You can add details after.':'');
   $('demoNote').innerHTML=state.demo?'<p class="demo">Showing made-up sample reports to demonstrate the filter. Nothing here is real or saved.</p>':'';
   const sorted=[...rs].sort((a,b)=>b.at-a.at);
   $('log').innerHTML=sorted.length?sorted.map(r=>{const loc=(WHERE.find(x=>x[0]===r.where)||WHERE[2])[1],pc=Math.round(r.w/1.2*100);
@@ -714,6 +717,18 @@ function demoSet(){const nk=nightKey(),TN=modelFor(nk),t0=TN.n.dusk,base=Math.ro
     .map(([score,where,min,text,v])=>({night:nk,score,where,at:t0+min*6e4,text:text||'',screen:v?{verdict:v}:null}))}
 
 /* ---- input ---- */
+// Which night a report is for: tonight (once the sun is about to set) or any of the nights before it, seven in all.
+// Before dark nobody has seen tonight's water yet, so last night is picked first.
+const repName=d=>{const g=dayGap(d,today),n=df.format(new Date(d+'T12:00Z'));return g<=0?`Tonight (${n})`:g===1?`Last night (${n})`:n};
+function repNights(){const nk=nightKey(),s=Date.now()<night(nk).sunset-18e5?1:0;return Array.from({length:7},(_,i)=>addDays(nk,-i-s))}
+const repNight=()=>state.night||repNights()[0];
+function fillNights(){const el=$('rnight'),ns=repNights();if(state.night&&!ns.includes(state.night))ns.push(state.night);
+  const key=ns.join();if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=ns.map(d=>`<option value="${d}">${esc(repName(d))}</option>`).join('')}
+  el.value=repNight()}
+$('rnight').addEventListener('change',e=>{state.night=e.target.value;if(state.sentOnce&&state.night!==state.sentNight)$('status').textContent='Tap Update report to move your report to this night.'});
+// After a report is sent, changing the night moves that report. This button starts a separate one for another night.
+$('another').addEventListener('click',()=>{const left=repNights().filter(d=>!state.done.includes(d));state.night=left[0]||null;state.sentOnce=false;state.sentNight=null;state.pick=null;
+  $('txt').value='';$('send').textContent='Send report';$('another').hidden=true;$('status').textContent='';fillNights();setPick();$('rnight').focus()});
 function setPick(){for(const b of $('scores').children)b.setAttribute('aria-pressed',String(+b.dataset.s===state.pick));
   for(const b of $('where').children)b.setAttribute('aria-pressed',String(b.dataset.w===state.where));$('send').disabled=state.pick==null||!(state.db||state.api)}
 $('scores').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.pick=+b.dataset.s;setPick();
@@ -736,7 +751,7 @@ $('send').addEventListener('click',async()=>{
   if(state.pick==null||!state.db)return;
   if(Date.now()-state.lastSend<120e3){$('status').textContent='Please wait a couple of minutes before changing your report.';return}
   $('send').disabled=true;$('status').textContent='Sending…';
-  const r={night:nightKey(),score:state.pick,where:state.where,at:Date.now(),text:$('txt').value.trim().slice(0,280),screen:null};
+  const r={night:repNight(),score:state.pick,where:state.where,at:Date.now(),text:$('txt').value.trim().slice(0,280),screen:null};
   if(r.text){$('status').textContent='Checking your description…';r.screen=await screen(r)}
   try{const ref=state.db.doc('reports/'+state.uid);let hist=[];
     try{const cur=await ref.get();const d=cur&&(typeof cur.data==='function'?cur.data():cur);hist=(d&&Array.isArray(d.history))?d.history:[]}catch(err){}
@@ -768,8 +783,8 @@ function clientId(){let id=null;try{id=localStorage.getItem('glowClient')}catch(
   return id}
 const cleanReps=a=>(Array.isArray(a)?a:[]).filter(h=>h&&Number.isInteger(h.score)&&h.score>=0&&h.score<=5)
   .map(h=>({night:String(h.night),score:h.score,where:String(h.where),at:+h.at||0,text:String(h.text||''),hasText:!!h.hasText,screen:h.screen&&typeof h.screen==='object'?{verdict:String(h.screen.verdict),notes:Array.isArray(h.screen.notes)?h.screen.notes.slice(0,6).map(String):[]}:null}));
-async function loadPast(){const nk=nightKey(),ds=Array.from({length:PERSIST.days+1},(_,i)=>addDays(nk,-i));
-  await Promise.all(ds.map(async d=>{try{const r=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${d}`);if(r.ok)state.past[d]=cleanReps((await r.json()).reports)}catch(err){}}));state.pastDone=true;render()}
+async function loadPast(fresh){const nk=nightKey(),ds=Array.from({length:PERSIST.days+1},(_,i)=>addDays(nk,-i));
+  await Promise.all(ds.map(async d=>{try{const r=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${d}`,fresh?{cache:'no-store'}:{});if(r.ok)state.past[d]=cleanReps((await r.json()).reports)}catch(err){}}));state.pastDone=true;render()}
 async function loadReports(){
   try{const res=await fetch(`${REPORTS_API}/reports?site=${encodeURIComponent(SITE.id)}&night=${nightKey()}`,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const j=await res.json();
     state.live=cleanReps(j.reports);state.repDone=true;
@@ -787,23 +802,24 @@ function tsToken(){try{return window.turnstile&&state.ts!=null?turnstile.getResp
 async function sendApi(){
   if(state.pick==null)return;
   if(state.sending)return;if(Date.now()-state.lastSend<5e3){$('status').textContent='One moment, then tap Update report again.';return}
-  state.sending=true;let token='';
+  const rn=repNight(),was=state.sentOnce&&state.sentNight!==rn?state.sentNight:undefined;state.night=rn; // stays on this night even if the clock passes noon or sunset
+  state.sending=true;$('rnight').disabled=true;let token='';
   if(TURNSTILE_KEY){for(let i=0;i<20&&!(token=tsToken());i++){$('status').textContent='Checking you\'re not a robot…';await new Promise(f=>setTimeout(f,300))}
-    if(!token){state.sending=false;$('status').textContent='Please complete the check above, then tap Send report.';return}}
+    if(!token){state.sending=false;$('rnight').disabled=false;$('status').textContent='Please complete the check above, then tap Send report.';return}}
   $('send').disabled=true;$('status').textContent='Sending…';
   try{const res=await fetch(`${REPORTS_API}/reports`,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({site:SITE.id,client:state.uid,score:state.pick,where:state.where,text:$('txt').value.trim().slice(0,280),token})});
+      body:JSON.stringify({site:SITE.id,client:state.uid,night:rn,was,score:state.pick,where:state.where,text:$('txt').value.trim().slice(0,280),token})});
     const j=await res.json().catch(()=>({}));
     if(!res.ok){$('status').textContent=j.error||'Could not save your report. Try again in a moment.'}
-    else{const first=!state.sentOnce;state.sentOnce=true;state.lastSend=Date.now();const v=j.report&&j.report.screen&&j.report.screen.verdict;
-      if(j.report&&j.report.text)$('txt').value='';$('send').textContent='Update report';
-      const n=Number.isInteger(j.count)&&j.count>0?j.count:null,one=n?(n===1?' You\'re the first report tonight.':` You're one of ${n} reports tonight.`):'';
+    else{const first=!state.sentOnce;state.sentOnce=true;state.sentNight=rn;state.done=state.done.filter(d=>d!==was).concat(rn);state.lastSend=Date.now();const v=j.report&&j.report.screen&&j.report.screen.verdict;
+      $('send').textContent='Update report';$('another').hidden=!repNights().some(d=>!state.done.includes(d));
+      const n=Number.isInteger(j.count)&&j.count>0?j.count:null,one=rn!==today?` Your report for ${df.format(new Date(rn+'T12:00Z'))} is in.`:n?(n===1?' You\'re the first report tonight.':` You're one of ${n} reports tonight.`):'';
       $('status').textContent=state.where==='away'?`Thanks. Reports from outside ${SITE.water} are kept but don't count toward this forecast.`:
         v==='abusive'?'Your report was saved, but the description was flagged, so it won\'t count.':
         first?`Thanks!${one} Add where you were or a few words below, then tap Update report.`:'Thanks, your report is updated.';
-      loadReports()}
+      loadReports();loadPast(true)}
   }catch(err){$('status').textContent='Could not save your report. Try again in a moment.'}
-  state.sending=false;try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
+  state.sending=false;$('rnight').disabled=false;try{if(window.turnstile&&state.ts!=null)turnstile.reset(state.ts)}catch(err){}
   setPick()}
 if(REPORTS_API&&PAGE==='outlook'){loadPast();setInterval(()=>{if(!document.hidden)loadPast()},30*6e4);if(SITE.obs){loadObs();setInterval(()=>{if(!document.hidden)loadObs()},15*6e4)}}
 else if(REPORTS_API){

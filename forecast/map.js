@@ -70,7 +70,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.
   if(!S.some(s=>s.id===d.glow)||typeof d.p!=='number')return;
   if(typeof d.m==='number'&&d.wx!=='loading'){month[d.glow]=d.m;bestMonth()}
   if(!((d.wx==='loading'||d.rep===false)&&fromFile[d.glow])){odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow)}
-  if(d.wx!=='loading'&&d.rep!==false){final[d.glow]={...odds[d.glow],m:month[d.glow]};if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
+  if(d.wx!=='loading'&&d.rep!==false){final[d.glow]={...odds[d.glow],m:month[d.glow],d:d.d,c:d.c};if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
 // Odds are worked out every hour and saved in odds.json, so they show at once. Every location is then worked
 // out again here in the browser and updated, so the map always agrees with the forecast pages. A file more
 // than 3 hours old is ignored. ?live skips the file.
