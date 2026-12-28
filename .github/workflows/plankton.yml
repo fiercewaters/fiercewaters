@@ -1,0 +1,34 @@
+# Every 3 hours: read the live plankton camera at Scripps Pier and save it for the La Jolla page.
+# If the camera or its website is down, the old file stays and the page says the reading is out of date.
+name: La Jolla plankton camera
+
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: plankton
+  cancel-in-progress: false
+
+jobs:
+  plankton:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the camera
+        run: node tools/plankton.mjs forecast/la-jolla/live.json
+      - name: Save it
+        run: |
+          git config user.name "glow-odds-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add forecast/la-jolla/live.json
+          git commit -q -m "La Jolla plankton camera" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done; exit 1

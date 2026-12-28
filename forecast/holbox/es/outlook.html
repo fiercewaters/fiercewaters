@@ -64,6 +64,7 @@ input[type=date],#rnight{font:16px Figtree,sans-serif;background:var(--card);col
 .card p{margin:8px 0 0;font-size:14px;color:var(--mut);line-height:1.45}
 .card .g{max-width:260px;margin:0 auto}
 .card.off{opacity:.75}
+.plk.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px 24px;align-items:center;margin-top:16px}.plk[hidden]{display:none!important}.plk a{color:var(--glow)}.card .pkh{font:700 22px/1.2 Outfit,system-ui,sans-serif;color:var(--ink)}#pkChart svg{display:block;overflow:visible;width:100%;height:auto}@media(max-width:700px){.plk.card{grid-template-columns:minmax(0,1fr)}#pkChart .ax{font-size:19px}}
 .g{position:relative;width:100%}
 .g svg{display:block;width:100%;height:auto}
 .g .pct{text-align:center;font:800 clamp(26px,4vw,34px)/1 Outfit,sans-serif;margin-top:-4px}
@@ -168,6 +169,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 0 40px;border-top:1px solid 
     </div>
   </div>
 
+  <div class="plk card" id="pk" hidden><div><h3>Plankton camera</h3><p class="pkh" id="pkHead"></p><p id="pkText"></p><p>An underwater microscope camera at Scripps Pier photographs the plankton about every 25 minutes. <a href="https://ifcb.caloos.org/timeline?dataset=scripps-pier-ifcb-183" target="_blank" rel="noopener">See its pictures</a></p></div><div id="pkChart"></div></div>
   <div class="grid">
     <div class="card"><h3>Temporada y floraciones</h3><div class="g" id="gSea"></div><p id="tSea"></p></div>
     <div class="card"><h3>Oscuridad</h3><div class="g" id="gDark"></div><p id="tDark"></p></div>
@@ -337,19 +339,37 @@ function fullMoonAt(k){const T=k/1236.85,D=rad,E=1-0.002516*T-0.0000074*T*T,
   return(jde-2440587.5)*dayMs-69e3}
 function fullMoonBefore(t){let k=Math.floor(((t/dayMs+2440587.5)-2451550.09766)/29.530588861-0.5)+0.5;
   while(fullMoonAt(k)>t)k--;while(fullMoonAt(k+1)<=t)k++;return{t:fullMoonAt(k),next:fullMoonAt(k+1)}}
-const ALL_SITES={"auckland":"Auckland","baru":"Barú, Cartagena","bocas-del-toro":"Bocas del Toro","brentwood-bay":"Brentwood Bay","derwent-estuary":"Hobart and the Derwent","ferry-reach":"Ferry Reach fireworms","gippsland-lakes":"Gippsland Lakes","grand-cayman-bio-bay":"Bio Bay, Grand Cayman","hermanus":"Hermanus","holbox":"Holbox","hong-kong":"Hong Kong","indian-river-lagoon":"Indian River Lagoon","jervis-bay":"Jervis Bay","krabi":"Krabi","kuala-selangor":"Kuala Selangor","la-parguera":"La Parguera","la-paz":"La Paz","laguna-grande":"Laguna Grande","laguna-manialtepec":"Laguna Manialtepec","luminous-lagoon":"Luminous Lagoon","matsu-islands":"Matsu Islands","mosquito-bay":"Mosquito Bay","muscat":"Muscat","paquera":"Paquera","paraty":"Paraty","pingtan":"Pingtan Island","puget-sound":"Puget Sound","salt-river-bay":"Salt River Bay","tomales-bay":"Tomales Bay","toyama-bay":"Toyama Bay","uae-east-coast":"UAE east coast","udupi-mangaluru":"Udupi and Mangaluru","zanzibar":"Zanzibar"};
+const ALL_SITES={"auckland":"Auckland","baru":"Barú, Cartagena","bocas-del-toro":"Bocas del Toro","brentwood-bay":"Brentwood Bay","derwent-estuary":"Hobart and the Derwent","ferry-reach":"Ferry Reach fireworms","gippsland-lakes":"Gippsland Lakes","grand-cayman-bio-bay":"Bio Bay, Grand Cayman","hermanus":"Hermanus","holbox":"Holbox","hong-kong":"Hong Kong","indian-river-lagoon":"Indian River Lagoon","jervis-bay":"Jervis Bay","krabi":"Krabi","kuala-selangor":"Kuala Selangor","la-jolla":"La Jolla","la-parguera":"La Parguera","la-paz":"La Paz","laguna-grande":"Laguna Grande","laguna-manialtepec":"Laguna Manialtepec","luminous-lagoon":"Luminous Lagoon","matsu-islands":"Matsu Islands","mosquito-bay":"Mosquito Bay","muscat":"Muscat","paquera":"Paquera","paraty":"Paraty","pingtan":"Pingtan Island","puget-sound":"Puget Sound","salt-river-bay":"Salt River Bay","tomales-bay":"Tomales Bay","toyama-bay":"Toyama Bay","uae-east-coast":"UAE east coast","udupi-mangaluru":"Udupi and Mangaluru","zanzibar":"Zanzibar"};
 const LUNAR=SITE.season.lunar||null,LWIN=SITE.season.window||null;
 function lunarNight(ds){const dl=daylight(ds),ss=dl?dl.set:localNoon(ds)+6*36e5,fm=fullMoonBefore(ss+dayMs/2);
   return{n:Math.ceil((ss-fm.t)/dayMs-1e-9),fm:fm.t,next:fm.next}}
 const ORD=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 const SEASON=SITE.season.monthly; // mid-month baseline, first guess
+/* ---- live plankton camera (profile "plankton"): is a bloom showing now? ----
+   Samples are [id, time, main glowing plankton, other glowing plankton] in cells per litre as the camera reads them.
+   The 3-day average of the main one sets a chance of a good display if the night is fully dark (pts); on later nights that
+   fades toward the usual season, halving every `half` days. A reading more than `stale` days old isn't used. */
+const PK=SITE.plankton||null;let PKD=null;
+function loadPk(j){if(!PK||!j||!Array.isArray(j.samples))return false;
+  const a=j.samples.filter(x=>Array.isArray(x)&&isFinite(x[1])&&isFinite(x[2])&&isFinite(x[3])&&x[1]<=Date.now()+36e5).sort((x,y)=>x[1]-y[1]);
+  if(!a.length)return false;const by=new Map();for(const x of a){const d=lp(x[1]).date;(by.get(d)||by.set(d,[]).get(d)).push(x)}
+  PKD={by,last:a[a.length-1][1],first:lp(a[0][1]).date,lastDay:lp(a[a.length-1][1]).date};return true}
+const pkName=v=>v>=PK.bloom?'bloom':v>=PK.raised?'raised':'quiet';
+function plankton(ds,base){if(!PK)return null;if(!PKD||ds<PKD.first)return{st:'none',p:base};
+  const old=ds>PKD.lastDay&&Date.now()-PKD.last>PK.stale*dayMs;if(old)return{st:'old',p:base};
+  const ref=ds<PKD.lastDay?ds:PKD.lastDay,k=Math.max(0,dayGapK(ref,ds)),day=[];
+  for(let i=0;i<3;i++){const x=PKD.by.get(addDays(ref,-i));if(x)day.push([mean(x.map(q=>q[2])),mean(x.map(q=>q[3]))])}
+  if(!day.length)return{st:'none',p:base};
+  const main=mean(day.map(x=>x[0])),other=mean(day.map(x=>x[1])),live=pw(main,PK.pts),w=(PK.w0??.9)*Math.pow(.5,k/PK.half);
+  return{st:pkName(main),main,other,k,w,p:w*live+(1-w)*base}}
+const dayGapK=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/dayMs);
 function season(dateStr){
   const [y,m,d]=dateStr.split('-').map(Number),doy=(Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/dayMs,pos=doy/365*12-0.5;
   const i=Math.floor(pos),f=pos-i,a=SEASON[(i+12)%12],b=SEASON[(i+13)%12],base=a+(b-a)*f;
   const TL=SITE.season.tide,bt=TL&&TIDE?bigTide(dateStr):null,since=bt?bt.since:TL?7:null,str=bt?clamp((bt.range-TL.r0)/TL.rs,.3,1.2):.7; // a bigger big tide stirs up more nutrients (a guess)
   const lag=!TL?1:since>=TL.win[0]&&since<=TL.win[1]?1+TL.boost*str:(since>=TL.near[0]&&since<TL.near[1])?1+TL.nearBoost*str:TL.off;
-  const ln=LUNAR?lunarNight(dateStr):null,lf=ln?(LUNAR.nights[ln.n]??LUNAR.off??0):1;
-  return{pct:clamp(base*lag*lf),base,since,lag,bt,month:MONTHS[m-1],ln,lf}}
+  const ln=LUNAR?lunarNight(dateStr):null,lf=ln?(LUNAR.nights[ln.n]??LUNAR.off??0):1,pk=plankton(dateStr,base*lag*lf);
+  return{pct:clamp(pk?pk.p:base*lag*lf),pk,base,since,lag,bt,month:MONTHS[m-1],ln,lf}}
 // Optional viewing hours (profile "viewHours": {"from": 0, "to": 3}, local clock hours; hours before noon are after midnight).
 // The night keeps the evening's date. Without it, darkness is scored from nautical dusk to 2 AM and the view factor uses the first 4 hours of darkness.
 function night(dateStr){
@@ -381,7 +401,7 @@ const FX={ // scoring for each kind of input: s = score from 0 to 1, typ = score
   calm:{s:(c,p)=>(p.wind??1)*(c.U72==null?.5:pw(c.U72,[[p.lo??5,1],[p.hi??8,0]]))+(p.sal?p.sal*sSal(c.PS):0),typ:p=>(p.wind??1)*.5+(p.sal?p.sal*sSal(.5):0)},
   temp:{s:c=>sTemp(c.PT),typ:()=>sTemp(.5)},
   diatom:{s:c=>c.DM!=null?pw(c.DM,[[.5,.2],[.9,1]]):WATER.chlMax!=null?pw(WATER.chlMax,[[.5,.2],[.9,1]]):.5,typ:()=>.5},
-  view:{s:c=>c.Uv==null?.5:Math.min(pw(c.Uv,[[4,1],[10,0]]),pw(c.Pv,[[.5,1],[2,.3]])),typ:()=>.5},
+  view:{s:(c,p)=>c.Uv==null?p.typ??.5:Math.min(pw(c.Uv,[[4,1],[10,0]]),pw(c.Pv,[[.5,1],[2,.3]])),typ:p=>p.typ??.5},
   rain:{s:(c,p)=>c.R72==null?.5:pw(c.R72,[[p.lo??5,1],[p.hi??30,0]]),typ:()=>.5},
   chl:{s:c=>c.PC,typ:()=>.5},
   sst:{s:(c,p)=>c.sst==null||!p.pts?.5:clamp(.5+pw(c.sst.v,p.pts)-pw(c.sst.n,p.pts),0,1),typ:()=>.5},
@@ -563,7 +583,7 @@ function render(){
   if(seenNow)overall=1;
   gauge($('gAll'),overall,{label:'Probabilidad de un buen espectáculo esta noche',text:seenNow?'Buen brillo visto':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>{const d=addDays(nk,k),M2=modelFor(d),pr=persistFor(d,M2.model);return pr?pr.p:M2.model})),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Temporada'});gauge($('gDark'),n.pct,{label:'Oscuridad'});gauge($('gCon'),c.C,{label:'Condiciones'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reportes'});
   const isToday=day===today,dayName=isToday?'Esta noche':df.format(new Date(day+'T12:00Z'));
@@ -572,7 +592,7 @@ function render(){
   const ph=s.base>=.7?'temporada alta':s.base>=.4?'temporada':s.base>=.15?'temporada intermedia':'temporada baja';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Las condiciones son peores que en una semana típica.':c.mult>1.05?' Las condiciones son mejores que en una semana típica.':'';
-  $('why').textContent=`${SITE.season.label||(s.ln?`${lTxt} ${s.month}: ${ph}`:`${s.month}: ${ph}`)}, y la luna está iluminada al ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?' y en el cielo a la hora del espectáculo':' pero aún no sale a la hora del espectáculo'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} reporte${rs.length>1?'s':''} de visitantes en el cálculo.`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?` Pronóstico solo por condiciones: ${Math.round(M.model*100)}%, ${per.p>M.model?'subido':'bajado'} porque ${per.ob.seen?'':'no '}se vio brillo ${per.gap===1?'la noche anterior':`${per.gap} noches antes`}.`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}: ${ph}`:`${s.month}: ${ph}`)}, y la luna está iluminada al ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?' y en el cielo a la hora del espectáculo':' pero aún no sale a la hora del espectáculo'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} reporte${rs.length>1?'s':''} de visitantes en el cálculo.`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?` Pronóstico solo por condiciones: ${Math.round(M.model*100)}%, ${per.p>M.model?'subido':'bajado'} porque ${per.ob.seen?'':'no '}se vio brillo ${per.gap===1?'la noche anterior':`${per.gap} noches antes`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'esta noche':ago===1?'anoche':new Date(d+'T12:00Z').toLocaleDateString('es',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nada visto'}`)}
    $('recent').textContent=rec.length?`Reportes recientes: ${rec.join('; ')}.`:''}
   const facts=VH?[['Puesta de sol',fmtT(n.sunset)],['Mejores horas',`${fmtT(n.v0)} a ${fmtT(n.v1)}${VH.from<12?` (madrugada del ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Más oscuro',`${fmtT(n.best.a)} a ${fmtT(n.best.b)}`]:n.best?['Más oscuro',`brevemente, hacia las ${fmtT(n.best.a)}`]:['Más oscuro','con luna todo el tiempo']]:n.show?[['Puesta de sol',fmtT(n.sunset)],[s.lf>=.5?'Espectáculo esperado':'Hora del espectáculo en noches buenas',`hacia las ${fmtT(n.show)}`]]:[['Puesta de sol',fmtT(n.sunset)],['Oscuro desde',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Más oscuro',`${fmtT(n.best.a)} a ${fmtT(n.best.b)}`]:n.best?['Más oscuro',`brevemente, hacia las ${fmtT(n.best.a)}`]:['Más oscuro','con luna toda la noche']];
@@ -580,7 +600,8 @@ function render(){
   const tl=tideTimes(day);if(tl){const w=tl.filter(x=>x.t>=n.sunset-2*36e5&&x.t<=n.sunset+9*36e5);if(w.length)facts.push(['Mareas',w.map(x=>`${x.hi?'alta':'baja'} ${fmtT(x.t)} (${x.v.toFixed(1)} m)`).join(', ')])}
   $('facts').innerHTML=facts.map(([a,b])=>`<span>${a} <b>${esc(b)}</b></span>`).join('');
   const TL=SITE.season.tide;
-  $('tSea').textContent=TL?`${s.month}: ${ph}. ${s.bt?`Day ${s.since} after the last big tide (${s.bt.range.toFixed(1)} m range on ${sdf.format(DT(s.bt.date))})`:'No recent big tide found'}; blooms tend to follow ${TL.win[0]} a ${TL.win[1]} days later${s.since>=TL.win[0]&&s.since<=TL.win[1]?', so this is a likely window':''}.`:`${s.month}: ${ph}. ${s.ln?lTxt+' ':''}${SITE.season.note||''}`.trim();
+  if(PK)renderPk();
+  $('tSea').textContent=s.pk?pkSea(s,day):TL?`${s.month}: ${ph}. ${s.bt?`Day ${s.since} after the last big tide (${s.bt.range.toFixed(1)} m range on ${sdf.format(DT(s.bt.date))})`:'No recent big tide found'}; blooms tend to follow ${TL.win[0]} a ${TL.win[1]} days later${s.since>=TL.win[0]&&s.since<=TL.win[1]?', so this is a likely window':''}.`:`${s.month}: ${ph}. ${s.ln?lTxt+' ':''}${SITE.season.note||''}`.trim();
   const mtxt=VH?(n.vMoon.up?(n.vMoon.set?`la luna se pone a las ${fmtT(n.vMoon.set)}`:'luna en el cielo durante las horas de observación'):(n.vMoon.rise?`la luna sale a las ${fmtT(n.vMoon.rise)}`:'sin luna durante las horas de observación')):n.moonUpAtDusk?(n.set&&n.set<n.end?`la luna se pone a las ${fmtT(n.set)}`:'luna en el cielo toda la noche'):(n.rise&&n.rise<n.end?`la luna sale a las ${fmtT(n.rise)}`:'sin luna hasta después de las 2 a. m.');
   $('tDark').textContent=`Luna al ${Math.round(n.ill.frac*100)}%, ${mtxt}.`+(n.cloud!=null?` Nubes cerca del ${Math.round(n.cloud*100)}% ${VH?'durante las horas de observación':'tras oscurecer'}.`:' Sin pronóstico de nubes para esta noche.');
   const parts=partsOf(c);
@@ -602,6 +623,21 @@ function render(){
     `<p class="status">${state.db||state.api?'Aún no hay reportes.':typeof claude==='undefined'?'Visitor reports are switched off in this preview.':'Reports appear here once you are signed in.'}</p>`;
 }
 
+function pkWhy(k){return k.st==='bloom'?'The plankton camera shows a bloom of glowing plankton':k.st==='raised'?'The plankton camera shows more glowing plankton than usual, but not a bloom':k.st==='quiet'?'The plankton camera shows no bloom of glowing plankton':'There is no recent plankton camera reading, so this uses the usual season'}
+function pkSea(s,day){const k=s.pk;if(k.st==='old'||k.st==='none')return`${SITE.season.note} No camera reading covers this night.`;
+  return`${pkWhy(k)}${k.k>0?`, as of ${sdf.format(DT(PKD.lastDay))}, ${k.k} day${k.k>1?'s':''} before this night`:''}. ${k.w>=.6?'That counts for most of this gauge.':'It counts for less this far ahead, so the usual season counts for more.'}`}
+function renderPk(){const box=$('pk');box.hidden=false;const nk=lp(Date.now()).date;
+  if(!PKD){$('pkHead').textContent='No camera reading loaded';$('pkText').textContent='The forecast below uses the usual season until the plankton camera is back.';$('pkChart').innerHTML='';return}
+  const cur=plankton(PKD.lastDay,0),old=Date.now()-PKD.last>PK.stale*dayMs,h={quiet:'No bloom right now',raised:'More glowing plankton than usual',bloom:'Bloom showing now'};
+  $('pkHead').textContent=old?'The camera has gone quiet':h[cur.st];$('pkHead').style.color=old?'var(--mut)':cur.st==='bloom'?'var(--grn)':cur.st==='raised'?'var(--yel)':'var(--ink)';
+  $('pkText').textContent=old?`Its last sample was ${ago(PKD.last)}, so it isn't used in the forecast.`:`Average of the last 3 days of samples. Latest sample ${ago(PKD.last)}.`;
+  // 14 days of daily averages, on a scale that keeps both small and very large values readable
+  const end=old?nk:PKD.lastDay,ds=Array.from({length:14},(_,i)=>addDays(end,i-13)),W=560,H=150,L=8,B=24,T=16,top=Math.log10(1+300000/300),f=v=>Math.min(1,Math.log10(1+v/300)/top),Y=v=>T+(H-T-B)*(1-f(v)),bw=(W-2*L)/14;
+  let g='';ds.forEach((d,i)=>{const x=PKD.by.get(d),v=x?mean(x.map(q=>q[2])):null,x0=L+bw*i,c=v==null?'':pkName(v);
+    g+=v==null?`<text x="${(x0+bw/2).toFixed(1)}" y="${H-B-6}" text-anchor="middle" class="ax">–</text>`:`<rect x="${(x0+4).toFixed(1)}" width="${(bw-8).toFixed(1)}" y="${Math.min(Y(v),H-B-3).toFixed(1)}" height="${Math.max(3,H-B-Y(v)).toFixed(1)}" rx="3" fill="${c==='bloom'?'var(--grn)':c==='raised'?'var(--yel)':'var(--off)'}"/>`;
+    if(i%3===1)g+=`<text x="${(x0+bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle" class="ax">${esc(sdf.format(DT(d)))}</text>`});
+  const yb=Y(PK.bloom).toFixed(1);g+=`<line x1="${L}" x2="${W-L}" y1="${yb}" y2="${yb}" stroke="var(--grn)" stroke-dasharray="4 4" stroke-width="1.2"/><text x="${L}" y="${(+yb-5).toFixed(1)}" class="ax">Bloom level</text>`;
+  $('pkChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Glowing plankton seen by the camera on each of the last 14 days: ${esc(ds.map(d=>{const x=PKD.by.get(d);return sdf.format(DT(d))+' '+(x?pkName(mean(x.map(q=>q[2]))):'no sample')}).join(', '))}">${g}</svg>`}
 function lunarText(day,s){const n=s.ln.n,good=Object.entries(LUNAR.nights).filter(([,v])=>v>=.7).map(([k])=>+k).sort((a,b)=>a-b),
     W=LUNAR.what||'the display',gl=good.length>2&&good[good.length-1]-good[0]===good.length-1?`${ORD(good[0])} a ${ORD(good[good.length-1])}`:good.map(ORD).join(' y ');
   if(s.lf>=.7)return`Tonight is the ${ORD(n)} night after the full moon, a main night for ${W}.`;
@@ -699,7 +735,7 @@ function yearChart(box,rows,bi,win){
 function renderOutlook(){
   const rows=olRows(),week=rows.slice(0,7),argmax=a=>a.reduce((b,r,i)=>r.p>a[b].p?i:b,0),bw=argmax(week),by=argmax(rows),win=bestWindow(rows);
   const wb=week[bw];
-  $('wkPeak').innerHTML=`Mejor noche de esta semana: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} de probabilidad de un buen espectáculo.`+(wb.p<.15?(LUNAR&&!week.some(r=>(LUNAR.nights[r.ln]??0)>=.7)?` No main night for ${LUNAR.what||'the display'} falls in the next seven nights.`:' Es temporada baja, así que las probabilidades siguen bajas toda la semana.'):'');
+  $('wkPeak').innerHTML=`Mejor noche de esta semana: <b>${esc(nightName(wb))}</b>, ${P100(wb.p)} de probabilidad de un buen espectáculo.`+(wb.p<.15?(LUNAR&&!week.some(r=>(LUNAR.nights[r.ln]??0)>=.7)?` No main night for ${LUNAR.what||'the display'} falls in the next seven nights.`:(PK?' The odds stay low all week unless a red tide develops.':' Es temporada baja, así que las probabilidades siguen bajas toda la semana.')):'');
   const yb=rows[by],wa=rows[win.a],wz=rows[win.b],sameMonth=wa.d.slice(0,7)===wz.d.slice(0,7);
   $('yrPeak').innerHTML=`Mejor noche: <b>${esc(ldf.format(DT(yb.d)))}</b>, ${P100(yb.p)}. Mejor semana: <b>${esc(mdf.format(DT(wa.d)))} a ${esc(sameMonth?wz.d.slice(8).replace(/^0/,''):mdf.format(DT(wz.d)))}, ${wz.d.slice(0,4)}</b>, con un promedio de ${P100(win.avg)} (sombreada en el gráfico).`;
   weekChart($('wkChart'),week,bw);yearChart($('yrChart'),rows,by,win);
@@ -776,6 +812,8 @@ if(LIVE_WX&&SITE.factors.some(f=>f.k==='sst'))fetch(`https://marine-api.open-met
   .then(r=>r.ok?r.json():null).then(j=>{const h=j&&j.hourly;if(!h||!Array.isArray(h.time))return;const by=new Map();
     h.time.forEach((t,i)=>{const v=(h.sea_surface_temperature||[])[i];if(v==null||!isFinite(v))return;const d=lp(Date.parse(t+'Z')).date;(by.get(d)||by.set(d,[]).get(d)).push(+v)});
     const m=new Map();for(const[d,a]of by)if(a.length>=12)m.set(d,mean(a));if(m.size){SSTD=m;render()}}).catch(()=>{});
+if(PK){const go=()=>fetch('live.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{loadPk(j)}).catch(()=>{}).finally(()=>{state.pkDone=true;render()});
+  go();setInterval(()=>{if(!document.hidden)go()},30*6e4)}
 if(location.protocol!=='file:')fetch('../conditions.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Date.parse(j.fetched)>WXT&&loadWx(j))render()}).catch(()=>{});
 
 /* ---- shared reports: report service on the public site ---- */
