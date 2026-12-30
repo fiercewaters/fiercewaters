@@ -1,14 +1,19 @@
 # Every hour: work out tonight's odds for every location and save them in forecast/odds.json,
-# so the list page and map show them at once instead of computing nearly 30 forecasts in the visitor's browser.
+# so the list page and map show them at once instead of computing every forecast in the visitor's browser.
+#
+# GitHub often skips or delays scheduled runs by hours, so one run works out the odds once an hour for
+# about 5.5 hours, then starts the next run itself. The schedule below only restarts that chain if it breaks
+# (a run that finds the chain already going stops at once).
 name: Hourly odds
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "23 */2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: odds
@@ -17,21 +22,49 @@ concurrency:
 jobs:
   odds:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
     steps:
+      - name: Stop if the hourly chain is already going
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/odds.yml/runs?status=in_progress" --jq "[.workflow_runs[]|select(.id!=${{ github.run_id }})]|length")
+          if [ "$n" != "0" ]; then echo "Chain already running."; echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - uses: actions/checkout@v4
+        if: env.SKIP != '1'
       - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
         with:
           node-version: 22
       - name: Install the headless browser driver
+        if: env.SKIP != '1'
         run: npm install --no-save --no-audit --no-fund puppeteer-core@23
         env:
           PUPPETEER_SKIP_DOWNLOAD: "true"
-      - name: Work out the odds
-        run: node tools/odds.mjs https://oceanglow.net/forecast/ forecast/odds.json
-      - name: Save them
+      - name: Work out the odds every hour and save them
+        if: env.SKIP != '1'
         run: |
           git config user.name "glow-odds-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add forecast/odds.json
-          git commit -q -m "Hourly odds" || exit 0
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 5; done; exit 1
+          end=$(( $(date +%s) + 330*60 ))
+          while :; do
+            start=$(date +%s)
+            git pull -q --rebase origin main || git reset -q --hard origin/main
+            if node tools/odds.mjs https://oceanglow.net/forecast/ forecast/odds.json; then
+              git add forecast/odds.json
+              if git commit -q -m "Hourly odds"; then
+                for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+              fi
+            else
+              git checkout -q -- forecast/odds.json 2>/dev/null || true
+            fi
+            next=$(( start + 3600 ))
+            [ $next -ge $end ] && break
+            wait=$(( next - $(date +%s) )); [ $wait -gt 0 ] && sleep $wait
+          done
+      - name: Start the next run
+        if: env.SKIP != '1' && always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/odds.yml/dispatches" -f ref=main

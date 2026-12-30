@@ -71,11 +71,14 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.
   if(typeof d.m==='number'&&d.wx!=='loading'){month[d.glow]=d.m;bestMonth()}
   if(!((d.wx==='loading'||d.rep===false)&&fromFile[d.glow])){odds[d.glow]={p:d.p,seen:!!d.seen,wx:d.wx};paint(d.glow)}
   if(d.wx!=='loading'&&d.rep!==false){final[d.glow]={...odds[d.glow],m:month[d.glow],d:d.d,c:d.c};if(frames[d.glow])done(d.glow)}}); // wait for weather and visitor reports
-// Odds are worked out every hour and saved in odds.json, so they show at once. Every location is then worked
-// out again here in the browser and updated, so the map always agrees with the forecast pages. A file more
-// than 3 hours old is ignored. ?live skips the file.
+// Odds are worked out every hour and saved in odds.json, so they normally show at once with no work here.
+// Only a location missing from the file, or whose evening has moved on since the file was made (5 AM there),
+// is worked out here in the browser. A file more than 3 hours old is ignored and every location is worked out.
+// ?live skips the file.
 const final=window.glowOdds={},fromFile={},month={};
 const frames={},queue=S.map(s=>s.id);let running=0;
+const tonight=x=>{const f=new Intl.DateTimeFormat('en-CA',{timeZone:x.tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=t=>f.find(q=>q.type===t).value;
+  const day=`${g('year')}-${g('month')}-${g('day')}`;if(+g('hour')>=(x.cut||5))return day;const d=new Date(day+'T12:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)};
 function done(id){const f=frames[id];if(!f)return;clearTimeout(f.t);f.el.remove();delete frames[id];running--;next()}
 function next(){if(!queue.length&&!running)window.glowDone=true;while(running<2&&queue.length){const id=queue.shift(),el=document.createElement('iframe');
   el.src=id+'/?embed=1';el.title='';el.tabIndex=-1;el.setAttribute('aria-hidden','true');el.style.cssText='position:absolute;width:1px;height:1px;left:-9999px;border:0';
@@ -85,9 +88,9 @@ const LIVE=new URLSearchParams(location.search).has('live');
   .then(j=>{if(!j||!j.sites)return;const age=Date.now()-Date.parse(j.generated);
     if(age<48*36e5){for(const[id,o]of Object.entries(j.sites))if(typeof o.m==='number'&&month[id]==null)month[id]=o.m;bestMonth()}
     if(age>3*36e5)return;
-    for(const[id,o]of Object.entries(j.sites))if(S.some(s=>s.id===id)&&typeof o.p==='number'){odds[id]={p:o.p,seen:!!o.seen};fromFile[id]=1;paint(id)}
-    queue.sort((a,b)=>(fromFile[a]||0)-(fromFile[b]||0));
-    // On a data-saver or slow phone connection, keep the hourly numbers and skip the live re-check.
-    const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))for(const id of Object.keys(fromFile)){const i=queue.indexOf(id);if(i>=0)queue.splice(i,1)}})
+    for(const[id,o]of Object.entries(j.sites)){const x=S.find(s=>s.id===id);if(!x||typeof o.p!=='number')continue;
+      let cur=true;try{cur=!o.d||!x.tz||o.d===tonight(x)}catch(e){}
+      if(!cur)continue;odds[id]={p:o.p,seen:!!o.seen};fromFile[id]=1;final[id]={...odds[id],m:o.m,d:o.d,c:o.c};paint(id);const i=queue.indexOf(id);if(i>=0)queue.splice(i,1)}
+    })
   .catch(()=>{}).finally(()=>{const go=()=>next();document.readyState==='complete'?setTimeout(go,300):addEventListener('load',()=>setTimeout(go,300),{once:true})});
 })();
