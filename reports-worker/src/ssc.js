@@ -5,9 +5,11 @@
 
 const ERDDAP = 'https://salishsea.eos.ubc.ca/erddap/griddap/';
 const CELL = '[0][337][202]';  // surface layer (0.5 m), gridY 337, gridX 202
+const CELL_PG = '[0][133][243]';  // Port Gamble Bay, Puget Sound (47.8452 N, 122.5775 W), surface layer
 const QUERIES = [
   ['ubcSSg3DPhysicsFields1hV21-11', { temperature: 'ssc_t', salinity: 'ssc_s' }],
   ['ubcSSg3DBiologyFields1hV21-11', { diatoms: 'ssc_diat', flagellates: 'ssc_flag' }],
+  ['ubcSSg3DPhysicsFields1hV21-11', { temperature: 'ssc_pg_t' }, CELL_PG],  // the Puget Sound page scores this one
 ];
 const UA = { 'User-Agent': 'glow-forecast (oceanglow.net)' };
 
@@ -28,8 +30,8 @@ export function parseCsv(text, names) {
   return rows;
 }
 
-async function getCsv(ds, names, time) {
-  const q = Object.keys(names).map((v) => `${v}[${time}]${CELL}`).join(',');
+async function getCsv(ds, names, time, cell = CELL) {
+  const q = Object.keys(names).map((v) => `${v}[${time}]${cell}`).join(',');
   const res = await fetch(`${ERDDAP}${ds}.csv?${q}`, { headers: UA });
   if (!res.ok) throw new Error(`${ds}: HTTP ${res.status}`);
   return parseCsv(await res.text(), names);
@@ -42,9 +44,10 @@ async function store(env, rows) {
 
 export async function refreshSsc(env, now = Date.now()) {
   const out = {};
-  for (const [ds, names] of QUERIES) {
-    try { const rows = await getCsv(ds, names, '(last)'); await store(env, rows); out[ds] = rows.length; }
-    catch (err) { out[ds] = String(err.message || err); }
+  for (const [ds, names, cell] of QUERIES) {
+    const key = ds + (cell ? ' ' + cell : '');
+    try { const rows = await getCsv(ds, names, '(last)', cell); await store(env, rows); out[key] = rows.length; }
+    catch (err) { out[key] = String(err.message || err); }
   }
   // Once a day, if the diatom history is short, backfill one value a day for the last 21 days (a few minutes on the server).
   if (new Date(now).getUTCHours() === 10) {
