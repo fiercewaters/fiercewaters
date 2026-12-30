@@ -20,10 +20,10 @@ def daily(rs, col):
 def stats(name, pairs):
     if len(pairs) < 5: print(name, 'pairs', len(pairs)); return
     n = len(pairs); a = [p[0] for p in pairs]; b = [p[1] for p in pairs]; ma, mb = sum(a)/n, sum(b)/n
-    r = sum((x-ma)*(y-mb) for x, y in pairs)/math.sqrt(sum((x-ma)**2 for x in a)*sum((y-mb)**2 for y in b))
+    r = sum((x-ma)*(y-mb) for x, y, _ in pairs)/math.sqrt(sum((x-ma)**2 for x in a)*sum((y-mb)**2 for y in b))
     print(f'{name}: n {n} mean model {ma:.2f} buoy {mb:.2f} bias {ma-mb:+.2f} C r {r:.2f}')
     by = {}
-    for (x, y), m in zip(pairs, [p[2] for p in pairs]): by.setdefault(m, []).append(x-y)
+    for x, y, m in pairs: by.setdefault(m, []).append(x-y)
     print('   bias by month', {k: round(sum(v)/len(v), 2) for k, v in sorted(by.items())})
 
 buoys = {}
