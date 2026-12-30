@@ -1,0 +1,20 @@
+# Research only (branch research/puget-sound): SalishSeaCast model normals for the Port Gamble Bay cell. Results in the job log.
+name: Puget Sound model normals
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/puget-sound]
+    paths: [".github/workflows/puget-normals.yml", "tools/puget_normals.py"]
+permissions:
+  contents: read
+jobs:
+  normals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pandas
+      - run: python -u tools/puget_normals.py
