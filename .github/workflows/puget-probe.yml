@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [research/puget-sound]
-    paths: [".github/workflows/puget-probe.yml", "tools/puget_probe.py"]
+    paths: [".github/workflows/puget-probe.yml", "tools/puget_probe.py", "tools/puget_probe2.py"]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -u tools/puget_probe.py
+      - run: python -u tools/puget_probe2.py
       - uses: actions/upload-artifact@v4
         with:
           name: puget-probe
