@@ -1,0 +1,19 @@
+# Research only (branch research/puget-sound): probe IFCB plankton cameras listed by NANOOS. Results in the job log.
+name: Puget Sound plankton camera probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/puget-sound]
+    paths: [".github/workflows/puget-ifcb.yml", "tools/puget_ifcb.py"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -u tools/puget_ifcb.py
