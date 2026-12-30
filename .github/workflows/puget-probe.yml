@@ -1,0 +1,23 @@
+# Research only (branch research/puget-sound): probe live water sources for the Puget Sound page. Results in the job log.
+name: Puget Sound water probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/puget-sound]
+    paths: [".github/workflows/puget-probe.yml", "tools/puget_probe.py"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -u tools/puget_probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: puget-probe
+          path: research/puget-sound/
