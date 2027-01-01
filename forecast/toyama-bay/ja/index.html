@@ -551,10 +551,12 @@ function persistFor(d,model){const nk=nightKey();
   return null}
 // The odds for one night, the same on the forecast and the outlook: the model, carried toward recent sightings,
 // then blended with that night's own reports once it has begun, and 100% once a good display has been seen.
+// A forecast never shows more than 95% (CAP); raw keeps the uncapped value for the glow alert check.
+const CAP=.95;
 function nightOdds(d,M=modelFor(d)){const per=persistFor(d,M.model),base=per?per.p:M.model;
   const own=d<=nightKey()?(repsFor(d)||[]):[],rs=own.length?weigh(own,expectP(M),{today,sunset:M.n.sunset}):[],ix=index(rs),ob=own.length?nightObs(d,own):null,seen=!!(ob&&ob.good);
   let p=base;if(ix.p!=null){const k=ix.W/(ix.W+1);p=(1-k)*base+k*ix.p}
-  return{p:seen?1:p,per,base,rs,ix,seen,M}}
+  return{p:seen?1:Math.min(CAP,p),raw:seen?1:p,per,base,rs,ix,seen,M}}
 
 /* ---- state ---- */
 // "Tonight" is the night in progress until 5 AM local time, then the coming evening. A site watched after midnight
@@ -594,7 +596,7 @@ function render(){
   const NO=nightOdds(day,M),per=NO.per,seenNow=NO.seen,overall=NO.p;
   gauge($('gAll'),overall,{label:'今夜よい光景が見られる確率',text:seenNow?'よい発光を確認':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,raw:NO.raw,d:day,c:Math.min(CAP,M.model),seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'シーズン'});gauge($('gDark'),n.pct,{label:'暗さ'});gauge($('gCon'),c.C,{label:'条件'});
   gauge($('gRep'),showRep?ix.p:null,{label:'報告'});
   const isToday=day===today,dayName=isToday?'今夜':df.format(new Date(day+'T12:00Z'));
@@ -603,7 +605,7 @@ function render(){
   const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'最盛期':sb>=.4?'シーズン中':sb>=.15?'シーズンの始めか終わり':'シーズンオフ';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?'条件はいつもの週より悪い。':c.mult>1.05?'条件はいつもの週より良い。':'';
-  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}は${ph}`:`${s.month}は${ph}`)}、月の輝面率は ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'で、見られる時間帯に月が出ています':'で、見られる時間帯にはまだ月が出ていません'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length}件の見物客の報告${rs.length>1?'':''}を反映。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`条件だけの予報は ${Math.round(M.model*100)}% ですが、${per.gap===1?'前の晩':`${per.gap}晩前`}に${per.p>M.model?'発光が見られたため上げて':per.ob.seen?'かすかな発光しか見られなかったため下げて':'発光が見られなかったため下げて'}います。`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}は${ph}`:`${s.month}は${ph}`)}、月の輝面率は ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'で、見られる時間帯に月が出ています':'で、見られる時間帯にはまだ月が出ていません'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length}件の見物客の報告${rs.length>1?'':''}を反映。`:'')+(per&&!seenNow&&Math.round(Math.min(CAP,per.p)*100)!==Math.round(Math.min(CAP,M.model)*100)?`条件だけの予報は ${Math.round(Math.min(CAP,M.model)*100)}% ですが、${per.gap===1?'前の晩':`${per.gap}晩前`}に${per.p>M.model?'発光が見られたため上げて':per.ob.seen?'かすかな発光しか見られなかったため下げて':'発光が見られなかったため下げて'}います。`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'今夜':ago===1?'昨夜':new Date(d+'T12:00Z').toLocaleDateString('ja',{month:'short',day:'numeric',timeZone:'UTC'})}：${ob.seen?LABELS[ob.best].toLowerCase():'見えず'}`)}
    $('recent').textContent=rec.length?`最近の報告：${rec.join('；')}。`:''}
   const facts=VH?[['日の入り',fmtT(n.sunset)],['観察時間',`${fmtT(n.v0)}〜${fmtT(n.v1)}${VH.from<12?`（${sdf.format(DT(addDays(day,1)))}）`:''}`],n.best&&n.best.b-n.best.a>=18e5?['最も暗い時間',`${fmtT(n.best.a)}〜${fmtT(n.best.b)}`]:n.best?['最も暗い時間',`短時間、${fmtT(n.best.a)}`]:['最も暗い時間','ずっと月明かりあり']]:n.show?[['日の入り',fmtT(n.sunset)],[s.lf>=.5?'見られる時間':'見られる夜の時間',`約 ${fmtT(n.show)}`]]:[['日の入り',fmtT(n.sunset)],['暗くなる時刻',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['最も暗い時間',`${fmtT(n.best.a)}〜${fmtT(n.best.b)}`]:n.best?['最も暗い時間',`短時間、${fmtT(n.best.a)}`]:['最も暗い時間','一晩中月明かりあり']];

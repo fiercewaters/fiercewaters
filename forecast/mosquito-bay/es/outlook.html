@@ -552,10 +552,12 @@ function persistFor(d,model){const nk=nightKey();
   return null}
 // The odds for one night, the same on the forecast and the outlook: the model, carried toward recent sightings,
 // then blended with that night's own reports once it has begun, and 100% once a good display has been seen.
+// A forecast never shows more than 95% (CAP); raw keeps the uncapped value for the glow alert check.
+const CAP=.95;
 function nightOdds(d,M=modelFor(d)){const per=persistFor(d,M.model),base=per?per.p:M.model;
   const own=d<=nightKey()?(repsFor(d)||[]):[],rs=own.length?weigh(own,expectP(M),{today,sunset:M.n.sunset}):[],ix=index(rs),ob=own.length?nightObs(d,own):null,seen=!!(ob&&ob.good);
   let p=base;if(ix.p!=null){const k=ix.W/(ix.W+1);p=(1-k)*base+k*ix.p}
-  return{p:seen?1:p,per,base,rs,ix,seen,M}}
+  return{p:seen?1:Math.min(CAP,p),raw:seen?1:p,per,base,rs,ix,seen,M}}
 
 /* ---- state ---- */
 // "Tonight" is the night in progress until 5 AM local time, then the coming evening. A site watched after midnight
@@ -595,7 +597,7 @@ function render(){
   const NO=nightOdds(day,M),per=NO.per,seenNow=NO.seen,overall=NO.p;
   gauge($('gAll'),overall,{label:'Probabilidad de un buen espectáculo esta noche',text:seenNow?'Buen brillo visto':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,raw:NO.raw,d:day,c:Math.min(CAP,M.model),seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Temporada'});gauge($('gDark'),n.pct,{label:'Oscuridad'});gauge($('gCon'),c.C,{label:'Condiciones'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reportes'});
   const isToday=day===today,dayName=isToday?'Esta noche':df.format(new Date(day+'T12:00Z'));
@@ -604,7 +606,7 @@ function render(){
   const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'temporada alta':sb>=.4?'temporada':sb>=.15?'temporada intermedia':'temporada baja';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Las condiciones son peores que en una semana típica.':c.mult>1.05?' Las condiciones son mejores que en una semana típica.':'';
-  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}: ${ph}`:`${s.month}: ${ph}`)}, y la luna está iluminada al ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?' y en el cielo a la hora del espectáculo':' pero aún no sale a la hora del espectáculo'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} reporte${rs.length>1?'s':''} de visitantes en el cálculo.`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?` Pronóstico solo por condiciones: ${Math.round(M.model*100)}%, ${per.p>M.model?'subido porque se vio brillo':per.ob.seen?'bajado porque solo se vio un brillo débil':'bajado porque no se vio brillo'} ${per.gap===1?'la noche anterior':`${per.gap} noches antes`}.`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}: ${ph}`:`${s.month}: ${ph}`)}, y la luna está iluminada al ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?' y en el cielo a la hora del espectáculo':' pero aún no sale a la hora del espectáculo'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} reporte${rs.length>1?'s':''} de visitantes en el cálculo.`:'')+(per&&!seenNow&&Math.round(Math.min(CAP,per.p)*100)!==Math.round(Math.min(CAP,M.model)*100)?` Pronóstico solo por condiciones: ${Math.round(Math.min(CAP,M.model)*100)}%, ${per.p>M.model?'subido porque se vio brillo':per.ob.seen?'bajado porque solo se vio un brillo débil':'bajado porque no se vio brillo'} ${per.gap===1?'la noche anterior':`${per.gap} noches antes`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'esta noche':ago===1?'anoche':new Date(d+'T12:00Z').toLocaleDateString('es',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nada visto'}`)}
    $('recent').textContent=rec.length?`Reportes recientes: ${rec.join('; ')}.`:''}
   const facts=VH?[['Puesta de sol',fmtT(n.sunset)],['Mejores horas',`${fmtT(n.v0)} a ${fmtT(n.v1)}${VH.from<12?` (madrugada del ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Más oscuro',`${fmtT(n.best.a)} a ${fmtT(n.best.b)}`]:n.best?['Más oscuro',`brevemente, hacia las ${fmtT(n.best.a)}`]:['Más oscuro','con luna todo el tiempo']]:n.show?[['Puesta de sol',fmtT(n.sunset)],[s.lf>=.5?'Espectáculo esperado':'Hora del espectáculo en noches buenas',`hacia las ${fmtT(n.show)}`]]:[['Puesta de sol',fmtT(n.sunset)],['Oscuro desde',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Más oscuro',`${fmtT(n.best.a)} a ${fmtT(n.best.b)}`]:n.best?['Más oscuro',`brevemente, hacia las ${fmtT(n.best.a)}`]:['Más oscuro','con luna toda la noche']];

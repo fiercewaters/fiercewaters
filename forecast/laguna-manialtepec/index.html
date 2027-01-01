@@ -553,10 +553,12 @@ function persistFor(d,model){const nk=nightKey();
   return null}
 // The odds for one night, the same on the forecast and the outlook: the model, carried toward recent sightings,
 // then blended with that night's own reports once it has begun, and 100% once a good display has been seen.
+// A forecast never shows more than 95% (CAP); raw keeps the uncapped value for the glow alert check.
+const CAP=.95;
 function nightOdds(d,M=modelFor(d)){const per=persistFor(d,M.model),base=per?per.p:M.model;
   const own=d<=nightKey()?(repsFor(d)||[]):[],rs=own.length?weigh(own,expectP(M),{today,sunset:M.n.sunset}):[],ix=index(rs),ob=own.length?nightObs(d,own):null,seen=!!(ob&&ob.good);
   let p=base;if(ix.p!=null){const k=ix.W/(ix.W+1);p=(1-k)*base+k*ix.p}
-  return{p:seen?1:p,per,base,rs,ix,seen,M}}
+  return{p:seen?1:Math.min(CAP,p),raw:seen?1:p,per,base,rs,ix,seen,M}}
 
 /* ---- state ---- */
 // "Tonight" is the night in progress until 5 AM local time, then the coming evening. A site watched after midnight
@@ -596,7 +598,7 @@ function render(){
   const NO=nightOdds(day,M),per=NO.per,seenNow=NO.seen,overall=NO.p;
   gauge($('gAll'),overall,{label:'Chance of a good display tonight',text:seenNow?'Good glow seen':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,raw:NO.raw,d:day,c:Math.min(CAP,M.model),seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'Season'});gauge($('gDark'),n.pct,{label:'Darkness'});gauge($('gCon'),c.C,{label:'Conditions'});
   gauge($('gRep'),showRep?ix.p:null,{label:'Reports'});
   const isToday=day===today,dayName=isToday?'Tonight':df.format(new Date(day+'T12:00Z'));
@@ -605,7 +607,7 @@ function render(){
   const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'peak season':sb>=.4?'in season':sb>=.15?'shoulder season':'off season';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?' Conditions are worse than a typical week.':c.mult>1.05?' Conditions are better than a typical week.':'';
-  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?` Forecast from conditions alone: ${Math.round(M.model*100)}%, ${per.p>M.model?'raised because glow was seen':per.ob.seen?'lowered because only a faint glow was seen':'lowered because no glow was seen'} ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month} is ${ph}`:`${s.month} is ${ph}`)}, and the moon is ${Math.round(n.ill.frac*100)}% lit${n.show?(n.moonAtShow?' and up at display time':' but not up yet at display time'):''}.${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} visitor report${rs.length>1?'s':''} folded in.`:'')+(per&&!seenNow&&Math.round(Math.min(CAP,per.p)*100)!==Math.round(Math.min(CAP,M.model)*100)?` Forecast from conditions alone: ${Math.round(Math.min(CAP,M.model)*100)}%, ${per.p>M.model?'raised because glow was seen':per.ob.seen?'lowered because only a faint glow was seen':'lowered because no glow was seen'} ${per.gap===1?'the night before':`${per.gap} nights before`}.`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'tonight':ago===1?'last night':new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}: ${ob.seen?LABELS[ob.best].toLowerCase():'nothing seen'}`)}
    $('recent').textContent=rec.length?`Recent reports: ${rec.join('; ')}.`:''}
   const facts=VH?[['Sunset',fmtT(n.sunset)],['Best hours',`${fmtT(n.v0)} to ${fmtT(n.v1)}${VH.from<12?` (early ${sdf.format(DT(addDays(day,1)))})`:''}`],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit throughout']]:n.show?[['Sunset',fmtT(n.sunset)],[s.lf>=.5?'Display expected':'Display time on show nights',`about ${fmtT(n.show)}`]]:[['Sunset',fmtT(n.sunset)],['Dark from',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['Darkest',`${fmtT(n.best.a)} to ${fmtT(n.best.b)}`]:n.best?['Darkest',`briefly, around ${fmtT(n.best.a)}`]:['Darkest','moonlit all evening']];

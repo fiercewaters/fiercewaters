@@ -551,10 +551,12 @@ function persistFor(d,model){const nk=nightKey();
   return null}
 // The odds for one night, the same on the forecast and the outlook: the model, carried toward recent sightings,
 // then blended with that night's own reports once it has begun, and 100% once a good display has been seen.
+// A forecast never shows more than 95% (CAP); raw keeps the uncapped value for the glow alert check.
+const CAP=.95;
 function nightOdds(d,M=modelFor(d)){const per=persistFor(d,M.model),base=per?per.p:M.model;
   const own=d<=nightKey()?(repsFor(d)||[]):[],rs=own.length?weigh(own,expectP(M),{today,sunset:M.n.sunset}):[],ix=index(rs),ob=own.length?nightObs(d,own):null,seen=!!(ob&&ob.good);
   let p=base;if(ix.p!=null){const k=ix.W/(ix.W+1);p=(1-k)*base+k*ix.p}
-  return{p:seen?1:p,per,base,rs,ix,seen,M}}
+  return{p:seen?1:Math.min(CAP,p),raw:seen?1:p,per,base,rs,ix,seen,M}}
 
 /* ---- state ---- */
 // "Tonight" is the night in progress until 5 AM local time, then the coming evening. A site watched after midnight
@@ -594,7 +596,7 @@ function render(){
   const NO=nightOdds(day,M),per=NO.per,seenNow=NO.seen,overall=NO.p;
   gauge($('gAll'),overall,{label:'今晚出現好景象的機率',text:seenNow?'已看到好的螢光':null});
   // Inside the location map: tell the map page tonight's overall odds.
-  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,d:day,c:M.model,seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
+  if(EMBED)try{parent.postMessage({glow:SITE.id,p:overall,raw:NO.raw,d:day,c:Math.min(CAP,M.model),seen:seenNow,wx:liveState,m:mean(Array.from({length:30},(_,k)=>nightOdds(addDays(today,k)).p)),rep:(!!(state.repDone&&state.pastDone&&(!SITE.obs||state.obsDone))||!REPORTS_API)&&(!PK||!!state.pkDone)},location.origin)}catch(err){}
   gauge($('gSea'),s.pct,{label:'季節'});gauge($('gDark'),n.pct,{label:'黑暗程度'});gauge($('gCon'),c.C,{label:'環境條件'});
   gauge($('gRep'),showRep?ix.p:null,{label:'報告'});
   const isToday=day===today,dayName=isToday?'今晚':df.format(new Date(day+'T12:00Z'));
@@ -603,7 +605,7 @@ function render(){
   const sb=SITE.bloom?s.base/Math.max(...SEASON)*.85:s.base,ph=sb>=.7?'旺季':sb>=.4?'當季':sb>=.15?'淡旺季之間':'淡季';
   const lTxt=s.ln?lunarText(day,s):'';
   const cw=c.mult<.95?'環境條件比平常一週差。':c.mult>1.05?'環境條件比平常一週好。':'';
-  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}是${ph}`:`${s.month}是${ph}`)}，月亮被照亮 ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'，在出現螢光的時段在天上':'，但在出現螢光的時段還沒升起'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} 份遊客報告${rs.length>1?'':''}已計入。`:'')+(per&&!seenNow&&Math.round(per.p*100)!==Math.round(M.model*100)?`僅按環境條件的預報為 ${Math.round(M.model*100)}%，因為${per.gap===1?'前一晚':`${per.gap} 晚之前`}${per.p>M.model?'看到螢光而調高':per.ob.seen?'只看到微弱螢光而調低':'沒有看到螢光而調低'}。`:'');
+  $('why').textContent=`${s.pk?pkWhy(s.pk):SITE.season.label||(s.ln?`${lTxt} ${s.month}是${ph}`:`${s.month}是${ph}`)}，月亮被照亮 ${Math.round(n.ill.frac*100)}%${n.show?(n.moonAtShow?'，在出現螢光的時段在天上':'，但在出現螢光的時段還沒升起'):''}。${cw}`+(ix.p!=null&&blend&&!seenNow?` ${rs.length} 份遊客報告${rs.length>1?'':''}已計入。`:'')+(per&&!seenNow&&Math.round(Math.min(CAP,per.p)*100)!==Math.round(Math.min(CAP,M.model)*100)?`僅按環境條件的預報為 ${Math.round(Math.min(CAP,M.model)*100)}%，因為${per.gap===1?'前一晚':`${per.gap} 晚之前`}${per.p>M.model?'看到螢光而調高':per.ob.seen?'只看到微弱螢光而調低':'沒有看到螢光而調低'}。`:'');
   {const nk2=nightKey(),rec=[];for(let g=0;g<=PERSIST.days;g++){const d=addDays(nk2,-g),ob=obsFor(d);const ago=dayGap(d,today);if(ob)rec.push(`${ago===0?'今晚':ago===1?'昨晚':new Date(d+'T12:00Z').toLocaleDateString('zh-TW',{month:'short',day:'numeric',timeZone:'UTC'})}：${ob.seen?LABELS[ob.best].toLowerCase():'沒看到'}`)}
    $('recent').textContent=rec.length?`近期報告：${rec.join('；')}。`:''}
   const facts=VH?[['日落',fmtT(n.sunset)],['最佳時段',`${fmtT(n.v0)} 至 ${fmtT(n.v1)}${VH.from<12?`（${sdf.format(DT(addDays(day,1)))}）`:''}`],n.best&&n.best.b-n.best.a>=18e5?['最暗',`${fmtT(n.best.a)} 至 ${fmtT(n.best.b)}`]:n.best?['最暗',`短暫，約 ${fmtT(n.best.a)}`]:['最暗','整段時間都有月光']]:n.show?[['日落',fmtT(n.sunset)],[s.lf>=.5?'預計出現時間':'出現螢光之夜的時間',`約 ${fmtT(n.show)}`]]:[['日落',fmtT(n.sunset)],['天黑時間',fmtT(n.dusk)],n.best&&n.best.b-n.best.a>=18e5?['最暗',`${fmtT(n.best.a)} 至 ${fmtT(n.best.b)}`]:n.best?['最暗',`短暫，約 ${fmtT(n.best.a)}`]:['最暗','整晚都有月光']];
