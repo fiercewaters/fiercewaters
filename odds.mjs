@@ -28,7 +28,8 @@ async function odds(id, tz) {
     if (!got) throw new Error('no odds from the page');
     if (got.wx !== 'ok') throw new Error('no fresh weather (' + got.wx + ')');
     const x = dom.window.whyTonight();
-    return { id, p: Math.round(got.p * 100), ...JSON.parse(x) };
+    // p is what visitors see (capped at 95 once the pages do that); raw is the same odds without the cap
+    return { id, p: Math.round(got.p * 100), raw: Math.round((got.raw ?? got.p) * 100), ...JSON.parse(x) };
   } finally { dom.window.close(); }
 }
 
@@ -41,7 +42,7 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 5 }, worker));
-out.sort((a, b) => b.p - a.p);
+out.sort((a, b) => b.raw - a.raw);
 fs.writeFileSync('odds.json', JSON.stringify({ generated: new Date().toISOString(), request: fs.readFileSync('request.txt', 'utf8').trim(), odds: out, failed }, null, 1) + '\n');
 console.log(out.map((o) => `${o.id} ${o.p}% ${o.day}`).join('\n'), failed);
 process.exit(0);
